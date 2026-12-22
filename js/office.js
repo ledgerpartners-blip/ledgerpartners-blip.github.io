@@ -1,0 +1,1415 @@
+/* Ledger & Partners — the office: desk, inbox, clients, chat, calls, meetings, handbook, review notes, training, career */
+(function () {
+  'use strict';
+  const U = FR.U, G = FR.G, P = G.people, KEY = 'ledger_v1';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = s => document.querySelector(s);
+
+  /* ============ Language ============ */
+  const t = x => (x == null ? '' : typeof x !== 'object' ? String(x) : `${x.en}<span class="vi">${x.vi}</span>`);
+  const tt = (en, vi) => t({ en, vi });
+  const ot = x => (typeof x !== 'object' ? String(x) : S.lang === 'en' ? x.en : `${x.en} · ${x.vi}`);
+  const fill = (x, v) => {
+    const f = (s, lg) => s.replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : typeof v[k] === 'object' ? v[k][lg] : v[k]));
+    return typeof x === 'string' ? f(x, 'en') : { en: f(x.en, 'en'), vi: f(x.vi, 'vi') };
+  };
+
+  /* ============ Save data ============ */
+  const DEF = () => ({
+    v: 1, name: '', av: { skin: '#e9b48f', hair: '#1f1713', style: 'short', shirt: '#ff4f00' }, lang: 'both', sound: true, onboarded: false,
+    xp: 0, cash: 150, day: 1, clock: 0, active: null, eng: {}, inbox: [], chat: [], seq: 1,
+    items: { hint: 2, senior: 2 }, review: {}, ts: {}, ach: {}, cardsSeen: {}, endings: {}, lq: null, exam: null, longBest: {}, extra: [], papers: [],
+    office: { own: [], place: {}, theme: {} },
+    story: { rep: G.STORY_START.rep, rel: G.STORY_START.rel, choices: {}, flags: {} },
+    cnt: { tasks: 0, right: 0, streak: 0, maxStreak: 0, je: 0, reviewed: 0, meetings: 0 }, best: { blitz: 0 },
+    today: { tasks: 0, right: 0, mins: 0, earned: 0, sat: 0 }, pendingCall: null
+  });
+  let S = load();
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.v === 1) { const d = DEF(); for (const k in d) if (s[k] == null) s[k] = d[k]; ['items', 'cnt', 'best', 'story', 'today', 'office'].forEach(k => { s[k] = Object.assign(d[k], s[k]); }); return s; }
+    } catch (e) { /* ignore */ }
+    return DEF();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full */ } }
+
+  /* ============ Sound ============ */
+  let actx = null;
+  function beep(notes) {
+    if (!S.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      let tm = actx.currentTime;
+      notes.forEach(([f, d, type]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.09, tm); g.gain.exponentialRampToValueAtTime(0.001, tm + d);
+        o.connect(g); g.connect(actx.destination); o.start(tm); o.stop(tm + d); tm += d * 0.85;
+      });
+    } catch (e) { /* no audio */ }
+  }
+  const SFX = { mail: () => beep([[988, .08], [1319, .16]]), ok: () => beep([[660, .08], [880, .14]]), bad: () => beep([[240, .15, 'triangle'], [180, .2, 'triangle']]),
+    win: () => beep([[523, .1], [659, .1], [784, .1], [1046, .3]]), ring: () => beep([[880, .12], [0.01, .05], [880, .12], [0.01, .3], [880, .12], [0.01, .05], [880, .12]]), stamp: () => beep([[110, .2, 'square']]) };
+
+  /* ============ Drawing ============ */
+  const avatar = (a, size = 44, mood = '') => Faces.svg(a, size, mood);
+  const meAv = () => Object.assign({}, S.av);
+  const avOf = id => (id === 'me' ? meAv() : P[id].av);
+  const logo = (c, s = 44) => `<div class="logo-c" style="background:${c.color};width:${s}px;height:${s}px;font-size:${Math.round(s / 3)}px">${c.mark}</div>`;
+  const ICON = {
+    shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',
+    home: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    inbox: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+    clients: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>',
+    chat: '<path d="M4 5h16v11H9.5L4 20z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    book: '<path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+    notes: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 12h5"/>',
+    train: '<path d="m2 9.5 10-5 10 5-10 5z"/><path d="M6 11.5v4.8c3.4 2.4 8.6 2.4 12 0v-4.8M21.5 10v5"/>',
+    career: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17.2c1.3-2.4 6.7-2.4 8 0"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
+  };
+  const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+  function roomSVG() {
+    return `<svg class="bg" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <rect width="1200" height="260" fill="light-dark(#e6e9ed,#1a1c20)"/>
+      <rect x="60" y="14" width="1080" height="120" rx="6" fill="var(--sky2)" opacity=".85"/>
+      <circle cx="640" cy="118" r="34" fill="#ff4f00" opacity=".85"/>
+      <g fill="var(--mid)"><rect x="80" y="78" width="70" height="56"/><rect x="158" y="56" width="50" height="78"/><rect x="216" y="88" width="90" height="46"/><rect x="420" y="70" width="60" height="64"/><rect x="488" y="92" width="70" height="42"/>
+      <rect x="760" y="66" width="80" height="68"/><rect x="848" y="88" width="60" height="46"/><rect x="916" y="52" width="90" height="82"/><rect x="1014" y="80" width="110" height="54"/></g>
+      <g fill="var(--frame)"><rect x="60" y="130" width="1080" height="8"/><rect x="60" y="10" width="1080" height="6"/><rect x="326" y="14" width="8" height="120"/><rect x="596" y="14" width="8" height="120"/><rect x="866" y="14" width="8" height="120"/></g>
+      <path d="M-20 262 Q600 176 1220 262z" fill="light-dark(#8b6b4e,#3d2c1f)"/><path d="M-20 262 Q600 184 1220 262" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>
+    </svg>`;
+  }
+
+  /* ============ Helpers ============ */
+  let toastT = null;
+  function toast(html, ms = 2800) {
+    document.querySelectorAll('.toast').forEach(x => x.remove());
+    const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html; document.body.appendChild(d);
+    clearTimeout(toastT); toastT = setTimeout(() => d.remove(), ms);
+  }
+  let modalCb = {};
+  function modal(html, cls = '') {
+    closeModal();
+    const m = document.createElement('div'); m.className = 'modal'; m.id = 'modal';
+    m.innerHTML = `<div class="card ${cls}" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(m);
+    const f = m.querySelector('input,button'); if (f) setTimeout(() => f.focus(), 30);
+  }
+  function closeModal() { const m = $('#modal'); if (m) m.remove(); }
+  const client = id => G.clients.find(c => c.id === id) || (S.extra || []).find(c => c.id === id);
+  const topicName = id => (FR.topics[id] ? FR.topics[id].name : '');
+  const rankIdx = () => { let i = 0; G.ranks.forEach((r, k) => { if (S.xp >= r[0]) i = k; }); return i; };
+  const rankName = () => (S.ach.partner ? { en: 'Partner', vi: 'Partner' } : G.ranks[rankIdx()][1]);
+  const DAYS = [['Monday', 'Thứ Hai'], ['Tuesday', 'Thứ Ba'], ['Wednesday', 'Thứ Tư'], ['Thursday', 'Thứ Năm'], ['Friday', 'Thứ Sáu']].map(FR.L);
+  const engDay = () => (S.active ? S.eng[S.active].day : 0);
+  const clockStr = () => { const m = 510 + S.clock; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const money = n => '$' + U.fmt(n);
+  function addXP(n) {
+    const before = rankIdx(); S.xp += Math.round(n);
+    if (rankIdx() > before) {
+      if (World.confetti) World.confetti();
+      /* wait for any open dialog, so the popup never replaces the end-of-day summary */
+      const promote = () => { if ($('#modal')) return setTimeout(promote, 700); SFX.win(); modal(`<div style="text-align:center"><div class="bigstamp">PROMOTED</div><h2 style="margin-top:18px">${t(G.ranks[rankIdx()][1])}</h2><p>${tt('Mai: "Congratulations! The partners noticed your work."', 'Chị Mai: "Chúc mừng em! Các partner đã ghi nhận công việc của em."')}</p><button class="btn acc" data-a="close">${tt('Thank you', 'Cảm ơn chị')}</button></div>`); };
+      setTimeout(promote, 500);
+      pushChat('mai', { en: `Congratulations on your promotion to ${G.ranks[rankIdx()][1].en}! 🎉`, vi: `Chúc mừng em được thăng chức lên ${G.ranks[rankIdx()][1].vi}! 🎉` });
+    }
+  }
+  function pushChat(from, text, extra = {}) { S.chat.push(Object.assign({ from, text, day: S.day, time: clockStr() }, extra)); if (S.chat.length > 120) S.chat.shift(); S.unreadChat = (S.unreadChat || 0) + (from === 'me' ? 0 : 1); }
+
+  /* ============ Achievements ============ */
+  const ACH = [
+    ['first', ['First reply sent', 'Email đầu tiên'], ['Close your first task', 'Hoàn thành công việc đầu tiên']],
+    ['ten', ['Getting the hang of it', 'Bắt nhịp'], ['10 correct tasks', '10 công việc làm đúng']],
+    ['fifty', ['Reliable pair of hands', 'Người đáng tin cậy'], ['50 correct tasks', '50 công việc làm đúng']],
+    ['streak5', ['On a roll', 'Phong độ cao'], ['5 correct answers in a row', '5 câu đúng liên tiếp']],
+    ['je10', ['Debits on the left', 'Nợ bên trái'], ['10 journal entries right', 'Định khoản đúng 10 bút toán']],
+    ['eng1', ['First sign-off', 'Ký hồ sơ đầu tiên'], ['Complete an engagement', 'Hoàn thành một hợp đồng kiểm toán']],
+    ['eng2', ['Two files closed', 'Đóng hai hồ sơ'], ['Complete two engagements', 'Hoàn thành hai hợp đồng kiểm toán']],
+    ['perfect', ['Committee favourite', 'Được ủy ban tín nhiệm'], ['Answer all 5 meeting questions right', 'Trả lời đúng cả 5 câu trong buổi họp']],
+    ['ethics', ['Integrity first', 'Chính trực trên hết'], ['Choose principle on an ethics call', 'Chọn nguyên tắc trong một cuộc gọi đạo đức']],
+    ['cards', ['Well read', 'Đọc kỹ sổ tay'], ['Unlock every handbook card available', 'Mở mọi thẻ sổ tay hiện có']],
+    ['review20', ['Nothing left behind', 'Không bỏ sót'], ['Clear 20 review notes', 'Xử lý 20 ghi chú rà soát']],
+    ['blitz15', ['Espresso mind', 'Đầu óc espresso'], ['Score 15+ in the coffee-break challenge', 'Đạt 15 điểm trở lên ở thử thách giờ giải lao']],
+    ['rich', ['Rainy-day fund', 'Quỹ dự phòng'], ['Hold $3,000 in cash', 'Có $3.000 tiền mặt']],
+    ['senior', ['Moving up', 'Thăng tiến'], ['Reach Senior Associate', 'Lên Trợ lý kiểm toán cao cấp']],
+    ['deco', ['Making it home', 'Như ở nhà'], ['Buy your first thing for the office', 'Mua món đồ đầu tiên cho văn phòng']],
+    ['pet', ['Chief morale officer', 'Trưởng phòng tinh thần'], ['Bring Coupon the corgi to work', 'Đưa chó corgi Coupon đến công ty']],
+    ['dream', ['Dream office', 'Văn phòng trong mơ'], ['Reach the top office level', 'Đạt cấp văn phòng cao nhất']]
+  ].map(a => [a[0], FR.L(a[1]), FR.L(a[2])]);
+  function unlock(id) {
+    if (S.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
+    S.ach[id] = Date.now(); S.cash += 50; save();
+    setTimeout(() => toast(`<b>${tt(`Achievement: ${a[1].en}`, `Thành tích: ${a[1].vi}`)}</b><span class="tiny" style="opacity:.7">+$50</span>`), 900);
+  }
+  function checkAch() {
+    const c = S.cnt;
+    if (c.tasks >= 1) unlock('first'); if (c.right >= 10) unlock('ten'); if (c.right >= 50) unlock('fifty'); if (c.maxStreak >= 5) unlock('streak5'); if (c.je >= 10) unlock('je10');
+    const done = Object.values(S.eng).filter(e => e.stars).length; if (done >= 1) unlock('eng1'); if (done >= 2) unlock('eng2');
+    if (c.reviewed >= 20) unlock('review20'); if (S.cash >= 3000) unlock('rich'); if (rankIdx() >= 2) unlock('senior');
+    if (availCards().length && availCards().every(cardOpen)) unlock('cards');
+  }
+
+  /* ============ Handbook ============ */
+  const readyTopics = () => G.clients.filter(c => c.ready).flatMap(c => c.topics);
+  const availCards = () => FR.cards.filter(k => readyTopics().includes(k.topic));
+  const cardOpen = k => ((S.ts[k.topic] || {}).c || 0) >= 3 || G.clients.some(c => c.topics.includes(k.topic) && S.eng[c.id] && S.eng[c.id].stars);
+  function cardHTML(k) {
+    if (!cardOpen(k)) return `<div class="kc locked"><b>${t(k.title)}</b><div class="tiny" style="margin-top:6px">${tt(`Answer 3 questions on ${topicName(k.topic).en} correctly to unlock.`, `Trả lời đúng 3 câu về ${topicName(k.topic).vi} để mở.`)}</div></div>`;
+    const isNew = !S.cardsSeen[k.id];
+    return `<div class="kc ${isNew ? 'new' : ''}"><b>${t(k.title)}</b><div style="margin-top:6px">${t(k.body)}</div><span class="ref">${esc(k.ref)}</span></div>`;
+  }
+
+  /* ============ Questions: render, read, mark ============ */
+  let A = null; // the question being answered
+  function qMeta(inst) {
+    const kind = inst.type === 'je' ? tt('Journal entry', 'Định khoản') : inst.type === 'multi' ? tt('Select all that apply', 'Chọn tất cả đáp án đúng') : inst.type === 'num' ? tt('Enter a figure', 'Nhập số') : inst.fromNum ? tt('Calculation', 'Bài tính') : tt('Single answer', 'Một đáp án');
+    return `<div class="row" style="margin-bottom:8px"><span class="chip">${t(topicName(inst.topic))}</span>${FR.topics[inst.topic] && FR.topics[inst.topic].std !== topicName(inst.topic).en ? `<span class="chip">${esc(FR.topics[inst.topic].std)}</span>` : ''}<span class="chip acc">${kind}</span></div>`;
+  }
+  function answerHTML(inst) {
+    if (inst.type === 'mcq' || inst.type === 'multi') {
+      return `<div class="opts" id="opts">${inst.opts.map((o, i) => `<button class="opt" data-a="pick" data-i="${i}"><span class="k">${inst.type === 'multi' ? '' : String.fromCharCode(65 + i)}</span><span>${t(o)}</span></button>`).join('')}</div>`;
+    }
+    if (inst.type === 'num') {
+      const unit = FR.unitLabel(inst.unit);
+      return `<div class="sheet"><div class="sh"><div class="hd"></div><div class="hd">A</div><div class="hd">B</div></div>
+        <div class="sh"><div class="hd">1</div><div>${tt('Prepared by', 'Người lập')}</div><div>${esc(S.name || 'You')}</div></div>
+        <div class="sh"><div class="hd">2</div><div>${tt('Result', 'Kết quả')} ${inst.unit === '$' ? '($)' : unit ? `(${t(unit)})` : ''}</div><div><input id="numIn" inputmode="decimal" autocomplete="off" placeholder="${inst.dp ? '0.00' : '0'}" aria-label="Answer"></div></div></div>
+        <div class="tiny muted" style="margin-top:6px">${tt(`Use 12,500 or 12500. Negative: -500 or (500).${inst.dp ? ` Round to ${inst.dp} decimal place${inst.dp > 1 ? 's' : ''}.` : ''}`, `Nhập 12,500 hoặc 12500. Số âm: -500 hoặc (500).${inst.dp ? ` Làm tròn ${inst.dp} chữ số thập phân.` : ''}`)}</div>
+        <button class="btn ghost sm wpbtn" data-a="workpaper">▦ ${tt('Open spreadsheet', 'Mở bảng tính')}</button>`;
+    }
+    if (inst.type === 'je') {
+      const opts = `<option value="">${S.lang === 'en' ? 'Choose account…' : 'Choose account… · Chọn tài khoản…'}</option>` + inst.accts.map((a, i) => `<option value="${i}">${esc(ot(FR.accName(a)))}</option>`).join('');
+      return `<div class="jv"><div class="jh"><div></div><div>${tt('Account', 'Tài khoản')}</div><div class="tick">Dr</div><div class="tick">Cr</div></div>
+        <div class="jl"><div class="mono">Dr</div><div><select id="jeDr" aria-label="Debit account">${opts}</select></div><div class="tick">✓</div><div class="tick"></div></div>
+        <div class="jl cr"><div class="mono">Cr</div><div class="acc"><select id="jeCr" aria-label="Credit account">${opts}</select></div><div class="tick"></div><div class="tick">✓</div></div></div>
+        ${jeAmount(inst) ? `<button class="btn ghost sm wpbtn" data-a="workpaper">▦ ${tt('Open journal sheet', 'Mở bảng bút toán')}</button>` : ''}`;
+    }
+    return '';
+  }
+  function newA(raw, inst, mode, onDone) { A = { raw, inst, mode, onDone, sel: null, multi: new Set(), used: {}, done: false }; return A; }
+  function pick(i) {
+    if (!A || A.done) return;
+    const btns = document.querySelectorAll('#opts .opt'); if (!btns[i] || btns[i].disabled) return;
+    if (A.inst.type === 'mcq') { A.sel = i; btns.forEach((b, k) => b.classList.toggle('sel', k === i)); if (A.mode === 'blitz') return submit(); }
+    else { A.multi.has(i) ? A.multi.delete(i) : A.multi.add(i); btns.forEach((b, k) => { b.classList.toggle('sel', A.multi.has(k)); b.querySelector('.k').textContent = A.multi.has(k) ? '✓' : ''; }); }
+  }
+  function readResp() {
+    const it = A.inst;
+    if (it.type === 'mcq') return A.sel;
+    if (it.type === 'multi') return [...A.multi].sort((a, b) => a - b);
+    if (it.type === 'num') { const el = $('#numIn'); return el ? el.value : ''; }
+    if (it.type === 'je') { const d = $('#jeDr').value, c = $('#jeCr').value; return d === '' || c === '' ? null : { dr: +d, cr: +c }; }
+  }
+  function markAnswer(it, resp) {
+    if (it.type === 'mcq' || it.type === 'multi') {
+      document.querySelectorAll('#opts .opt').forEach((b, k) => {
+        b.disabled = true; const chosen = it.type === 'mcq' ? resp === k : Array.isArray(resp) && resp.includes(k);
+        const right = it.type === 'mcq' ? it.ans === k : it.ans.includes(k);
+        if (right) b.classList.add('ok'); else if (chosen) b.classList.add('bad');
+        if (it.type === 'multi') b.querySelector('.k').textContent = chosen ? '✓' : '';
+      });
+    } else if (it.type === 'num') { document.querySelectorAll('.wpbtn').forEach(b => b.remove()); const el = $('#numIn'); if (el) { el.value = resp == null ? '' : resp; el.disabled = true; el.classList.add(FR.grade(it, resp) ? 'ok' : 'bad'); } }
+    else if (it.type === 'je') {
+      document.querySelectorAll('.wpbtn').forEach(x => x.remove());
+      [['jeDr', 'dr'], ['jeCr', 'cr']].forEach(([id, side]) => { const el = $('#' + id); if (!el) return; if (resp) el.value = resp[side]; el.disabled = true; el.classList.add(resp && resp[side] === it.ans[side] ? 'ok' : 'bad'); });
+    }
+  }
+  function submit() {
+    if (!A || A.done) return;
+    const resp = readResp(), it = A.inst;
+    if (it.type === 'mcq' && resp == null) return toast(tt('Choose an answer first.', 'Hãy chọn một đáp án.'));
+    if (it.type === 'multi' && !resp.length) return toast(tt('Select at least one item.', 'Hãy chọn ít nhất một mục.'));
+    if (it.type === 'je' && !resp) return toast(tt('Choose both the debit and the credit account.', 'Hãy chọn cả tài khoản Nợ và tài khoản Có.'));
+    if (it.type === 'num') { if (!String(resp).trim()) return toast(tt('Enter a figure.', 'Hãy nhập số.')); if (!isFinite(FR.parseNum(resp, it.dp))) return toast(tt('That is not a number I can read. Try 12,500 or -500.', 'Không đọc được số này. Thử 12,500 hoặc -500.')); }
+    A.done = true;
+    const ok = FR.grade(it, resp);
+    markAnswer(it, resp);
+    record(A.raw, ok);
+    ok ? SFX.ok() : SFX.bad();
+    A.onDone(ok, resp);
+  }
+  /* ----- Working papers: calculations and journal entries done in the spreadsheet ----- */
+  let wpApp = null;
+  const hashOf = inst => [...FR.en(inst.q)].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7);
+  /* the amount on the voucher: the questions are about the accounts, so the figure is only there to be posted */
+  const jeAmount = inst => (inst.type === 'je' && !FR.en(inst.q).includes('$') ? 1000 * (12 + Math.abs(hashOf(inst)) % 180) + 500 * (Math.abs(hashOf(inst) >> 9) % 2) : 0);
+  const canWork = inst => inst.type === 'num' || !!jeAmount(inst);
+  const bi = x => (x && typeof x === 'object' ? x : { en: x, vi: x });
+  function workQ(inst) {
+    const id = 'wp' + hashOf(inst);
+    if (inst.type === 'je') {
+      const list = inst.accts.map(a => bi(FR.accName(a))), line = i => ({ c: [{ id: 'ac' + i, ans: 0, marks: 0, pick: list, at: 'A' }, { id: 'dr' + i, ans: 0, marks: 0 }, { id: 'cr' + i, ans: 0, marks: 0 }] });
+      return { id, docs: [], parts: [{ k: 'sheet', title: { en: 'Journal voucher', vi: 'Phiếu kế toán' }, cols: ['Dr $', 'Cr $'],
+        rows: [line(1), line(2), { label: { en: 'Total', vi: 'Cộng' }, bold: 1, c: [{ id: 'td', add: ['dr1', 'dr2'] }, { id: 'tc', add: ['cr1', 'cr2'] }] }] }] };
+    }
+    const unit = inst.unit === '$' ? '$' : FR.unitLabel(inst.unit) || { en: 'Figure', vi: 'Số' };
+    return { id, docs: [],
+      parts: [{ k: 'sheet', title: { en: 'Working paper', vi: 'Giấy làm việc' }, cols: [unit], rows: [{ label: { en: 'Your answer', vi: 'Đáp án của bạn' }, c: [{ id: 'ans', ans: inst.answer, marks: 0, dp: inst.dp || 0 }] }] }] };
+  }
+  /* the figure in the answer cell, rounded the way the question asks ('' if there is none) */
+  function workValue(inst, cells) {
+    const q = workQ(inst), v = FR.sheet.typed(q, FR.sheet.model(q), cells || {}).ans;
+    return v == null || v === '' ? '' : String(U.round(+v, inst.dp || 0));
+  }
+  /* the journal on the sheet: which account is debited and credited, and what is still wrong with the voucher */
+  function readJournal(inst, cells) {
+    const q = workQ(inst), m = FR.sheet.model(q), v = FR.sheet.typed(q, m, cells || {}), amt = jeAmount(inst), out = { dr: null, cr: null };
+    const n = k => (v[k] == null || v[k] === '' ? 0 : +v[k]), list = q.parts[0].rows[0].c[0].pick, name = i => (cells || {})[m.answers['ac' + i]];
+    [1, 2].forEach(i => {
+      const k = name(i) ? list.findIndex(a => a.en === name(i)) : -1; if (k < 0) return;
+      if (n('dr' + i) && !n('cr' + i)) out.dr = k;
+      if (n('cr' + i) && !n('dr' + i)) out.cr = k;
+    });
+    const td = n('dr1') + n('dr2'), tc = n('cr1') + n('cr2'), F = x => '$' + U.fmt(x);
+    out.problem = !name(1) || !name(2) ? tt('Choose an account on both lines.', 'Chọn tài khoản ở cả hai dòng.')
+      : out.dr == null || out.cr == null ? tt('One line needs a figure under Dr, the other under Cr.', 'Một dòng ghi số ở cột Dr, dòng kia ghi ở cột Cr.')
+      : td !== tc ? tt(`Dr and Cr differ by ${F(Math.abs(td - tc))}.`, `Dr và Cr lệch nhau ${F(Math.abs(td - tc))}.`)
+      : td !== amt ? tt(`The voucher is for ${F(amt)}, not ${F(td)}.`, `Phiếu có số tiền ${F(amt)}, không phải ${F(td)}.`) : null;
+    return out;
+  }
+  /* carry the work on the sheet over to the small form in the email */
+  function showWork(inst, cells) {
+    if (inst.type === 'num') { const el = $('#numIn'); if (el) el.value = workValue(inst, cells); return; }
+    const j = readJournal(inst, cells), d = $('#jeDr'), c = $('#jeCr');
+    if (d && j.dr != null) d.value = j.dr;
+    if (c && j.cr != null) c.value = j.cr;
+  }
+  function holdWork(holder, extra) {
+    if (!A || !canWork(A.inst)) return;
+    A.holder = holder; A.extra = extra || '';
+    if (!A.done && holder.cells) showWork(A.inst, holder.cells);
+  }
+  /* what was already typed in the small form goes onto the sheet */
+  function seedWork(inst, q, model, holder) {
+    holder.cells = {};
+    if (inst.type === 'num') { const el = $('#numIn'); if (el && el.value) holder.cells[model.answers.ans] = el.value; return; }
+    const names = q.parts[0].rows[0].c[0].pick;
+    [['#jeDr', 'ac1', 'dr1'], ['#jeCr', 'ac2', 'cr2']].forEach(([s, a, k]) => {
+      const el = $(s); if (!el || el.value === '') return;
+      holder.cells[model.answers[a]] = names[+el.value].en; holder.cells[model.answers[k]] = String(jeAmount(inst));
+    });
+  }
+  function openWork() {
+    if (!A || A.done || !canWork(A.inst)) return;
+    const inst = A.inst, je = inst.type === 'je', holder = A.holder || (A.holder = {}), q = workQ(inst), model = FR.sheet.model(q), ref = je ? model.answers.ac1 : model.answers.ans;
+    if (!holder.cells) seedWork(inst, q, model, holder);
+    const item = { long: true, sec: '', q, cells: holder.cells, fmt: holder.fmt || {}, book: holder.book || {}, typed: FR.sheet.typed(q, model, holder.cells) };
+    const send = () => {
+      CBE.close();
+      if (!A || A.inst !== inst || A.done || !$(je ? '#jeDr' : '#numIn')) return;
+      showWork(inst, item.cells); submit();
+      const fb = $('#fb'); if (fb) fb.scrollIntoView({ block: 'nearest' });
+    };
+    const percent = inst.unit === '%' ? ' ' + tt('For a % answer enter 23.5, for example =B8/B7*100.', 'Đáp án % thì nhập 23.5, ví dụ =B8/B7*100.') : '';
+    const howto = je
+      ? `<dl class="cbe-jv"><dt>${tt('Voucher', 'Phiếu')}</dt><dd>JV-${1000 + Math.abs(hashOf(inst)) % 9000}</dd><dt>${tt('Amount', 'Số tiền')}</dt><dd>${'$' + U.fmt(jeAmount(inst))}</dd></dl><p class="cbe-hint">${tt('Pick an account in A3 and A4, then type the amount under Dr or Cr. The two totals must agree. The rows below are free space.', 'Chọn tài khoản ở A3 và A4, rồi nhập số tiền ở cột Dr hoặc Cr. Hai cột phải bằng nhau. Các dòng dưới dùng tùy ý.')}</p>`
+      : `<p class="cbe-hint">${tt(`Work it out on the right. Your final figure goes in cell ${ref} (outlined); everything else is free space.`, `Tính ở bên phải. Kết quả cuối cùng điền vào ô ${ref} (có viền); các ô còn lại dùng tùy ý.`)}${percent}${inst.dp ? ' ' + tt(`Rounded to ${inst.dp} decimal place(s).`, `Làm tròn ${inst.dp} chữ số thập phân.`) : ''}</p>`;
+    const acc = i => esc(ot(FR.accName(inst.accts[i])));
+    const status = cells => {
+      if (je) { const j = readJournal(inst, cells); return j.problem || tt(`Balanced: <b>Dr ${acc(j.dr)} · Cr ${acc(j.cr)}</b>`, `Đã cân: Nợ ${acc(j.dr)} · Có ${acc(j.cr)}`); }
+      const v = workValue(inst, cells);
+      return v === '' ? tt(`Cell ${ref} is still empty.`, `Ô ${ref} còn trống.`) : tt(`Answer to send: <b>${U.fmt(+v, inst.dp || 0)}</b>`, `Đáp án sẽ gửi: ${U.fmt(+v, inst.dp || 0)}`);
+    };
+    if (document.activeElement) document.activeElement.blur();
+    wpApp = app;
+    CBE.open({ practice: true, title: je ? tt('Journal voucher', 'Phiếu kế toán') : tt('Working paper', 'Giấy làm việc'), code: '', items: [item], i: 0, end: 0, scratch: holder.scratch,
+      onChange: () => { holder.cells = item.cells; holder.fmt = item.fmt; holder.book = item.book; save(); }, onScratch: v => { holder.scratch = v; save(); }, onMove: () => {},
+      onExit: () => { CBE.close(); showWork(inst, item.cells); }, onDiscard: () => {}, onFinish: send,
+      work: {
+        html: `${A.extra}<div class="cbe-qt">${t(inst.q)}</div>${howto}`, status,
+        ready: cells => (je ? !readJournal(inst, cells).problem : workValue(inst, cells) !== ''),
+        missing: cells => (je ? readJournal(inst, cells).problem : tt(`Put your final figure in cell ${ref} first.`, `Hãy điền kết quả cuối cùng vào ô ${ref} trước.`)),
+        hints: () => S.items.hint || 0,
+        hint: () => { usePU('hint'); const box = $('#hintBox'); return box ? box.innerHTML : ''; }
+      } });
+    if (window.innerWidth > 800) CBE.focusCell(ref);
+  }
+  function record(raw, ok) {
+    const tp = raw.topic; if (tp) { S.ts[tp] = S.ts[tp] || { a: 0, c: 0 }; S.ts[tp].a++; if (ok) S.ts[tp].c++; }
+    S.cnt.tasks++; if (ok) { S.cnt.right++; S.cnt.streak++; S.cnt.maxStreak = Math.max(S.cnt.maxStreak, S.cnt.streak); if (raw.type === 'je') S.cnt.je++; } else S.cnt.streak = 0;
+    if (!ok) { const key = raw.generated || raw.caseId ? raw.id + '#' + Date.now().toString(36) : raw.id; S.review[key] = { raw, box: 1, due: Date.now(), added: Date.now() }; }
+    checkAch(); save();
+  }
+  function reviewerReply(it, ok, who = 'mai') {
+    const cards = it.topic ? FR.cards.filter(k => k.topic === it.topic && cardOpen(k)) : [];
+    return `<div class="reply ${ok ? 'ok' : 'bad'}">${avatar(P[who].av, 40, ok ? '' : 'neutral')}<div class="grow"><div class="tiny muted">${esc(P[who].name)} · ${tt('review', 'rà soát')}</div>
+      <div class="h">${ok ? tt('Correct — well done.', 'Chính xác — tốt lắm.') : tt('Review note: not quite.', 'Ghi chú rà soát: chưa đúng.')}</div>
+      ${ok ? '' : `<div style="margin-bottom:6px">${(() => { const a = FR.answerText(it); return tt(`Correct answer: <b>${FR.en(a)}</b>`, `Đáp án đúng: ${FR.vi(a)}`); })()}</div>`}<div>${t(it.explain)}</div>
+      ${cards.length ? `<button class="btn ghost sm" style="margin-top:10px" data-a="topicCards" data-t="${it.topic}">${tt('Open handbook', 'Mở sổ tay')}</button>` : ''}</div></div>`;
+  }
+  function usePU(k) {
+    if (!A || A.done || !S.items[k] || A.used[k]) return;
+    if (k === 'senior') {
+      if (A.inst.type !== 'mcq') return toast(tt('A senior can only help with single-answer questions.', 'Trưởng nhóm chỉ giúp được câu một đáp án.'));
+      const wrong = U.shuffle(A.inst.opts.map((_, i) => i).filter(i => i !== A.inst.ans && i !== A.sel)).slice(0, 2);
+      const btns = document.querySelectorAll('#opts .opt'); wrong.forEach(i => { btns[i].classList.add('gone'); btns[i].disabled = true; });
+      toast(tt('David: "It\'s not those two."', 'Anh David: "Không phải hai cái kia đâu."'));
+    } else if (k === 'hint') {
+      const h = A.inst.hint || (A.inst.type === 'je' ? { en: 'Ask: what goes up, what goes down? Assets and expenses rise with a debit; liabilities, equity and income rise with a credit.', vi: 'Hỏi: cái gì tăng, cái gì giảm? Tài sản và chi phí tăng bên Nợ; nợ phải trả, vốn và thu nhập tăng bên Có.' } : null);
+      if (!h) return toast(tt('The technical desk has no shortcut for this one — try the handbook.', 'Bộ phận kỹ thuật không có gợi ý cho câu này — hãy xem sổ tay.'));
+      const fb = $('#hintBox'); if (fb) fb.innerHTML = `<div class="reply">${avatar(P.linh.av, 36)}<div><div class="tiny muted">${tt('Technical desk', 'Bộ phận kỹ thuật')}</div>${t(h)}</div></div>`;
+    }
+    S.items[k]--; A.used[k] = 1; save();
+    document.querySelectorAll(`[data-a="pu"][data-k="${k}"]`).forEach(b => { b.disabled = true; b.querySelector('b').textContent = S.items[k]; });
+  }
+  const toolsHTML = (sendLabel = tt('Send reply', 'Gửi trả lời')) => `<div class="tools"><button class="btn acc" id="sendBtn" data-a="send">${sendLabel}</button>
+    <button class="btn ghost sm" data-a="pu" data-k="hint" ${S.items.hint ? '' : 'disabled'}>${tt('Ask technical desk', 'Hỏi bộ phận kỹ thuật')} · <b>${S.items.hint}</b></button>
+    <button class="btn ghost sm" data-a="pu" data-k="senior" ${S.items.senior ? '' : 'disabled'}>${tt('Ask a senior (50/50)', 'Hỏi trưởng nhóm (50/50)')} · <b>${S.items.senior}</b></button></div><div id="hintBox"></div><div id="fb"></div>`;
+
+  /* ============ Engagements and days ============ */
+  function pickTasks(c, e, n) {
+    const statics = U.shuffle(c.topics.flatMap(id => FR.topics[id].q)).filter(q => !e.used.includes(q.id));
+    const gens = c.topics.filter(id => FR.topics[id].gens.length), out = [];
+    for (let i = 0; i < n; i++) {
+      let q = null;
+      if (gens.length && (Math.random() < 0.4 || !statics.length)) q = FR.genQuestion(U.pick(gens));
+      else q = statics.shift();
+      if (!q) break; out.push(q);
+    }
+    if (e.day % 2 === 0 && !out.some(q => q.type === 'je')) { const j = statics.find(q => q.type === 'je' && !out.includes(q)); if (j) out[out.length - 1] = j; }
+    out.forEach(q => { if (!q.generated) e.used.push(q.id); });
+    if (e.used.length > 40) e.used = e.used.slice(-20);
+    return out;
+  }
+  function makeEmail(q, c, day) {
+    const kind = G.kindOf(q), tpl = U.pick(G.mail[kind]), from = G.senderOf(kind, c);
+    const v = { me: esc(S.name || 'there'), client: c.short, topic: topicName(q.topic), std: FR.topics[q.topic].std };
+    return { id: S.seq++, cid: c.id, kind, from, subj: fill(tpl.subj, v), intro: fill(tpl.intro, v), raw: q, inst: null, status: 'new', hours: G.hoursOf(q), day, gday: S.day };
+  }
+  function meetingEmail(c) {
+    return { id: S.seq++, cid: c.id, kind: 'meeting', from: 'hale', subj: { en: `Audit committee meeting — ${c.name}`, vi: `Họp ủy ban kiểm toán — ${c.name}` },
+      intro: { en: `${esc(S.name)}, the ${c.short} audit committee meets this morning. They will test us on the key judgements in the file. Read the board pack, then join me in the meeting room.`, vi: `${esc(S.name)}, ủy ban kiểm toán của ${c.short} họp sáng nay. Họ sẽ chất vấn các xét đoán chính trong hồ sơ. Đọc tài liệu họp rồi vào phòng họp cùng tôi.` },
+      status: 'new', hours: 2, day: 5, gday: S.day };
+  }
+  function startEngagement(cid) {
+    const c = client(cid);
+    if (!c.ready) return toast(tt('This client joins in the next update.', 'Khách hàng này sẽ có trong bản cập nhật tới.'));
+    if (S.active && S.active !== cid) return toast(tt(`Finish ${client(S.active).short} first.`, `Hãy hoàn thành ${client(S.active).short} trước.`));
+    if (!clientOpen(c)) return toast(tt('Complete the previous client first.', 'Hãy hoàn thành khách hàng trước đó.'));
+    if (S.active === cid) return go('inbox');
+    const prev = S.eng[cid] || {};
+    if (has('prolib')) S.items.hint++;
+    S.eng[cid] = { day: 1, sat: has('flowers') ? 65 : 60, done: 0, right: 0, used: prev.used || [], stars: prev.stars || 0, meet: 0 };
+    S.active = cid;
+    pushChat('mai', { en: `You're on ${c.name} this week. ${c.brief.en}`, vi: `Tuần này em làm ${c.name}. ${c.brief.vi}` });
+    startDay(); save(); go('home'); World.arriveAtWork();
+  }
+  function startDay() {
+    const c = client(S.active), e = S.eng[c.id];
+    S.clock = 0; S.today = { tasks: 0, right: 0, mins: 0, earned: 0, sat: 0 }; S.callShown = false;
+    pushChat('mai', fill(G.briefing[e.day - 1], { client: c.short }));
+    if (Math.random() < 0.7) { const b = U.pick(G.banter); pushChat(b[0], b[1]); }
+    let n = 0;
+    if (e.day <= 4) { pickTasks(c, e, 3).forEach(q => { S.inbox.unshift(makeEmail(q, c, e.day)); n++; }); }
+    else if (!S.inbox.some(m => m.kind === 'meeting' && m.cid === c.id && m.status !== 'done')) { S.inbox.unshift(meetingEmail(c)); n++; }
+    if (S.inbox.length > 90) S.inbox = S.inbox.filter((m, i) => i < 90 || m.status !== 'done');
+    const d = G.dilemmas.find(x => x.r === c.region);
+    if (e.day === 3 && d && S.story.choices[d.r] == null) S.pendingCall = d.r;
+    save();
+    if (n) setTimeout(() => { SFX.mail(); toast(tt(`${n} new email${n > 1 ? 's' : ''} in your inbox`, `${n} email mới trong hộp thư`)); }, 300);
+  }
+  const todays = () => (S.active ? S.inbox.filter(m => m.cid === S.active && m.status !== 'done') : []);
+  function endDay() {
+    if (!S.active) return;
+    const open = todays();
+    const go2 = () => {
+      const c = client(S.active), e = S.eng[c.id];
+      open.forEach(m => { if (m.kind !== 'meeting') { m.overdue = true; e.sat = Math.max(0, e.sat - 4); S.today.sat -= 4; } });
+      const td = S.today;
+      SFX.stamp();
+      modal(`<h2>${tt(`End of ${DAYS[e.day - 1].en}`, `Kết thúc ${DAYS[e.day - 1].vi}`)} · ${esc(c.short)}</h2>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:12px 0">
+        ${[[tt('Tasks closed', 'Việc đã xong'), td.tasks], [tt('Correct', 'Làm đúng'), td.right], [tt('Hours billed', 'Giờ tính phí'), (td.mins / 60).toFixed(1)], [tt('Earned', 'Thu nhập'), money(td.earned)]].map(x => `<div class="card"><div class="tiny muted">${x[0]}</div><div style="font-size:28px;font-weight:700" class="num">${x[1]}</div></div>`).join('')}</div>
+        <p>${tt(`Client satisfaction: <b>${e.sat}</b>/100`, `Mức hài lòng của khách hàng: ${e.sat}/100`)} ${td.sat ? `<span class="chip ${td.sat > 0 ? 'ok' : 'bad'}">${td.sat > 0 ? '+' : ''}${td.sat}</span>` : ''}</p>
+        ${open.filter(m => m.kind !== 'meeting').length ? `<p class="small">${tt(`${open.filter(m => m.kind !== 'meeting').length} task(s) left open are now overdue.`, `${open.filter(m => m.kind !== 'meeting').length} việc chưa xong đã bị quá hạn.`)}</p>` : ''}
+        <div class="row" style="justify-content:flex-end"><button class="btn acc" data-a="nextDay">${tt('Go home · next day', 'Về nhà · ngày tiếp theo')}</button></div>`);
+    };
+    if (open.length) {
+      modal(`<h3>${tt('Leave for the day?', 'Kết thúc ngày làm việc?')}</h3><p>${tt(`You still have ${open.length} open item(s). Unfinished tasks become overdue and the client notices.`, `Bạn còn ${open.length} việc chưa xong. Việc chưa xong sẽ bị quá hạn và khách hàng sẽ không hài lòng.`)}</p>
+        <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Keep working', 'Làm tiếp')}</button><button class="btn" data-a="confirmEnd">${tt('End day anyway', 'Vẫn kết thúc')}</button></div>`);
+      modalCb.endDay = go2;
+    } else go2();
+  }
+  function nextDay() {
+    closeModal();
+    const e = S.eng[S.active]; if (e.day < 5) e.day++;
+    S.day++; startDay(); go('home'); nightFade(`${DAYS[e.day - 1].en} · ${tt('a new morning', 'một buổi sáng mới')}`); World.arriveAtWork();
+    setTimeout(() => World.say('mai', fill(G.briefing[e.day - 1], { client: client(S.active).short }), 6), 1600);
+  }
+  const clientOpen = c => { if (c.gen) return true; const i = G.clients.indexOf(c); return i === 0 || !!(S.eng[G.clients[i - 1].id] && S.eng[G.clients[i - 1].id].stars); };
+
+  /* ============ Screens ============ */
+  let app = 'home', ui = { tab: 'todo', open: null };
+  function go(a, arg) {
+    if (app === 'meeting' && a !== 'meeting' && M) { M = null; leaveMeeting(); }
+    if (decorating && a !== 'home') { decorating = false; placing = null; World.decorate(null); }
+    app = a; ui.arg = arg; if (a === 'chat') S.unreadChat = 0; render();
+    const v = $('#view'); if (v && a !== 'chat') v.scrollTop = 0;
+  }
+  function barHTML() {
+    const dayLbl = S.active ? `${DAYS[engDay() - 1].en} · Day ${S.day}` : `Day ${S.day}`;
+    return `<header class="bar"><div class="logo"><i>L&amp;P</i><span class="hide-s">Ledger &amp; Partners</span></div>
+        <div class="clock">${dayLbl} · ${clockStr()}</div>
+        <div class="kpis"><span class="kpi hide-s">${esc(rankName().en)}</span><span class="kpi">Rep <b>${S.story.rep}</b></span><button class="kpi cashbtn" data-a="go" data-s="shop" title="Office shop" aria-label="Office shop, ${money(S.cash)}">${icon('shop').replace('<svg', '<svg width="16" height="16"')}<b>${money(S.cash)}</b></button>
+        <button class="langbtn" data-a="lang" aria-pressed="${S.lang === 'both'}" title="Vietnamese subtitles">${S.lang === 'both' ? 'EN + VI' : 'EN'}</button>
+        <button class="langbtn" data-a="settings" aria-label="Settings" style="padding:4px 7px">${icon('gear').replace('<svg', '<svg width="18" height="18"')}</button></div></header>`;
+  }
+  const NAV = [['home', 'home', 'Office'], ['inbox', 'inbox', 'Inbox'], ['clients', 'clients', 'Clients'], ['chat', 'chat', 'Chat'], ['book', 'book', 'Handbook'], ['notes', 'notes', 'Review'], ['train', 'train', 'Training'], ['career', 'career', 'Career'], ['shop', 'shop', 'Shop']];
+  const NAV_SPOT = { inbox: 'desk', clients: 'reception', book: 'library', notes: 'archive', train: 'training', career: 'board' };
+  function dockHTML() {
+    const due = Object.keys(S.review).filter(k => S.review[k].due <= Date.now()).length;
+    const unread = S.inbox.filter(m => m.status === 'new').length;
+    const newCards = availCards().filter(k => cardOpen(k) && !S.cardsSeen[k.id]).length;
+    const badge = { inbox: unread, chat: S.unreadChat || 0, book: newCards, notes: due };
+    const here = app === 'meeting' || app === 'task' ? 'home' : app;
+    return `<nav class="dock">${NAV.map(d => `<button class="${here === d[0] ? 'on' : ''}${d[0] === 'shop' ? ' only-wide' : ''}" data-a="nav" data-s="${d[0]}">${badge[d[0]] ? `<span class="badge">${badge[d[0]]}</span>` : ''}${icon(d[1])}<span>${d[2]}</span></button>`).join('')}</nav>`;
+  }
+  function refreshBar() {
+    const b = document.querySelector('header.bar'), d = document.querySelector('nav.dock');
+    if (b) b.outerHTML = barHTML(); if (d) d.outerHTML = dockHTML();
+    updateWorld();
+  }
+  CBE.init({ t: x => t(x), tt, ot, esc, lang: () => S.lang, toggleLang: () => { S.lang = S.lang === 'both' ? 'en' : 'both'; save(); document.body.classList.toggle('lang-en', S.lang === 'en'); } });
+  function buildShell() {
+    $('#app').innerHTML = `<header class="bar"></header><nav class="dock"></nav><main id="main"><div id="stage"></div><div id="hud"></div><div id="panel" hidden></div></main>`;
+    World.init({ people: P, me: meAv(), name: S.name || 'You', onSpot: onArrive, onItem }); syncDecor();
+    World.mount($('#stage'));
+    $('#stage').addEventListener('pointerdown', () => { pending = null; intent = null; });
+    $('#stage').addEventListener('dblclick', () => World.hurry());
+  }
+  function render() {
+    if (!$('#stage')) buildShell();
+    document.documentElement.lang = 'en';
+    document.body.classList.toggle('lang-en', S.lang === 'en');
+    refreshBar();
+    const panel = $('#panel');
+    if (app !== 'train' && app !== wpApp) CBE.close();
+    if (app !== wpApp) wpApp = null;
+    if (World.setPaused) World.setPaused(app !== 'home');
+    if (app === 'home') { panel.hidden = true; panel.innerHTML = ''; A = null; renderHud(); }
+    else {
+      $('#hud').innerHTML = '';
+      const opening = panel.hidden; panel.hidden = false;
+      panel.innerHTML = `<div class="sheetwrap${opening ? ' opening' : ''}"><button class="xclose" data-a="go" data-s="home" aria-label="Back to the office">×</button><div class="view" id="view"></div></div>`;
+      (V[app] || V.inbox)();
+    }
+    if (!S.onboarded) onboarding();
+    else maybeCall();
+  }
+  const winHTML = (title, body, extra = '') => `<div class="win"><div class="wbar"><div class="dots"><i></i><i></i><i></i></div><h2>${title}</h2><span class="grow"></span>${extra}</div><div class="wbody">${body}</div></div>`;
+  const V = {};
+
+  /* ----- The office floor ----- */
+  let pending = null, intent = null, inMeeting = false;
+  const taskSpot = m => (m.kind === 'query' ? 'reception' : m.kind === 'calc' ? (m.fetched ? 'desk' : 'archive') : m.kind === 'post' ? 'david' : m.kind === 'check' ? 'mai' : 'meeting');
+  const PLACE = {
+    reception: { name: ['Reception', 'Lễ tân'], why: ['The client has come in and is waiting at Reception.', 'Khách hàng đã đến và đang đợi ở lễ tân.'] },
+    archive: { name: ['Archive', 'Kho hồ sơ'], why: ['Fetch the client file from the Archive first.', 'Hãy lấy hồ sơ khách hàng ở kho trước.'] },
+    desk: { name: ['Your desk', 'Bàn của bạn'], why: ['You have the file. Work it through at your desk.', 'Bạn đã có hồ sơ. Về bàn để xử lý.'] },
+    david: { name: ["David's desk", 'Bàn anh David'], why: ['David wants to go through this entry at his desk.', 'Anh David muốn xem bút toán này tại bàn anh ấy.'] },
+    mai: { name: ["Mai's office", 'Phòng chị Mai'], why: ['Mai wants the checklist done in her office.', 'Chị Mai muốn làm danh mục kiểm tra tại phòng chị.'] },
+    meeting: { name: ['Meeting room', 'Phòng họp'], why: ['The committee is waiting in the meeting room.', 'Ủy ban đang đợi trong phòng họp.'] }
+  };
+  const placeName = sp => tt(PLACE[sp].name[0], PLACE[sp].name[1]);
+  const nextClient = () => G.clients.find(x => x.ready && clientOpen(x) && !(S.eng[x.id] && S.eng[x.id].stars));
+  function updateWorld() {
+    if (!$('#stage')) return;
+    World.setPlayer(meAv(), S.name || 'You', S.lang);
+    World.setClock(S.clock);
+    const list = todays(), marks = list.map(m => ({ spot: taskSpot(m) }));
+    if (S.pendingCall) marks.unshift({ spot: 'desk', glyph: '☎' });
+    if (!S.active && nextClient()) marks.push({ spot: 'reception' });
+    World.setMarkers(marks);
+    World.carry(list.some(m => m.kind === 'calc' && m.fetched));
+    if (!inMeeting) { const q = list.find(m => m.kind === 'query'); World.client(q ? visitor(client(q.cid)) : null); }
+  }
+  const visitor = c => Object.assign({ id: c.contact }, P[c.contact]);
+  function travel(spot, then) {
+    if (app !== 'home') go('home');
+    pending = then ? { spot, then } : null; intent = null;
+    World.walkTo(spot);
+  }
+  function goTask(m) {
+    if (app !== 'home') go('home');
+    pending = null; intent = m.id;
+    World.walkTo(taskSpot(m));
+  }
+  function openTask(m) { ui.open = m.id; go('task'); if ((m.kind === 'calc' || m.kind === 'post') && m.status !== 'done') openWork(); }
+  const SMALLTALK = {
+    mai: [['How is the file going?', 'Hồ sơ đến đâu rồi em?'], ['Document it as you go.', 'Làm đến đâu ghi lại đến đó nhé.'], ['Ask early, not on Friday.', 'Có gì hỏi sớm, đừng để đến thứ Sáu.']],
+    david: [['Debits on the left. Always.', 'Nợ bên trái. Luôn luôn.'], ['Did you agree it to the ledger?', 'Em đối chiếu với sổ cái chưa?'], ['Coffee first, journals second.', 'Cà phê trước, bút toán sau.']],
+    linh: [['Lunch at twelve?', 'Trưa nay ăn chung không?'], ['The printer is jammed again.', 'Máy in lại kẹt giấy rồi.'], ['You are getting faster!', 'Bạn làm nhanh lên rồi đó!']],
+    hale: [['Would you sign your name to it?', 'Em có dám ký tên vào đó không?'], ['Independence is not negotiable.', 'Tính độc lập không thể thương lượng.']],
+    front: [['Good morning! Visitors wait here.', 'Chào buổi sáng! Khách đợi ở đây nhé.'], ['A parcel came for the audit team.', 'Có bưu phẩm gửi phòng kiểm toán.']],
+    client: [['Lovely office you have.', 'Văn phòng đẹp quá.']]
+  };
+  function banter(who) {
+    const l = SMALLTALK[who]; if (!l) return;
+    const x = U.pick(l); World.say(who, FR.L(x));
+  }
+  setInterval(() => {
+    if (app !== 'home' || !S.onboarded || $('#modal') || document.hidden || !$('#stage') || inMeeting) return;
+    const who = U.pick(['mai', 'david', 'linh', 'hale', 'front'].filter(World.visible)); if (who) banter(who);
+  }, 11000);
+  function onArrive(id, away) {
+    const want = intent, then = pending && pending.spot === id ? pending.then : null;
+    pending = null; intent = null;
+    if (app !== 'home' || decorating || !S.onboarded) return;
+    if ($('#modal')) {
+      /* a popup came up on the way: open the task once it is closed */
+      if (want == null && !then) return;
+      const later = () => { if ($('#modal')) return setTimeout(later, 250); if (app !== 'home' || intent != null || pending) return; intent = want; pending = then ? { spot: id, then } : null; onArrive(id, away); };
+      return void setTimeout(later, 250);
+    }
+    if (then) return go(then);
+    const list = todays();
+    const m = list.find(x => x.id === want && taskSpot(x) === id) || list.find(x => taskSpot(x) === id);
+    if (away) banter(id);
+    switch (id) {
+      case 'archive':
+        if (m && m.kind === 'calc') {
+          m.fetched = true; save(); SFX.ok(); refreshBar(); renderHud();
+          World.say('me', { en: 'Got the file. Back to my desk.', vi: 'Lấy được hồ sơ rồi. Về bàn thôi.' });
+          if (want === m.id) goTask(m);
+        } else go('notes');
+        return;
+      case 'desk':
+        if (S.pendingCall) { S.callShown = false; return maybeCall(); }
+        return m && want != null ? openTask(m) : go('inbox');
+      case 'david': case 'mai': return m ? openTask(m) : banter(id);
+      case 'reception': return m ? openTask(m) : go('clients');
+      case 'front': case 'client': return list.find(x => x.kind === 'query') ? openTask(list.find(x => x.kind === 'query')) : banter(id);
+      case 'meeting': return m ? openTask(m) : World.say('me', { en: 'No meeting booked right now.', vi: 'Hiện chưa có lịch họp.' });
+      case 'library': return go('book');
+      case 'training': return go('train');
+      case 'board': return go('career');
+      case 'coffee': return coffeeBreak();
+      case 'linh': case 'hale': return banter(id);
+    }
+  }
+  function coffeeBreak(arcade) {
+    SFX.ok();
+    if (!arcade && World.act) World.act('me', 'drink', 12);
+    if (World.visible('linh')) banter('linh');
+    modal(`<h2>${arcade ? tt('Arcade break', 'Giờ chơi máy') : tt('Coffee break', 'Giờ giải lao')}</h2><p>${arcade ? tt('IFRS mode: how many quick questions can you answer in 90 seconds?', 'Chế độ IFRS: trong 90 giây bạn trả lời nhanh được bao nhiêu câu?') : tt('The machine hums. Linh challenges you: how many quick questions can you answer in 90 seconds?', 'Máy pha kêu rì rì. Linh thách bạn: trong 90 giây trả lời nhanh được bao nhiêu câu?')}</p><p class="small muted">${tt(`Best so far: ${S.best.blitz}`, `Kỷ lục hiện tại: ${S.best.blitz}`)}</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${(arcade ? tt('Not now', 'Để sau') : tt('Just coffee', 'Chỉ uống thôi'))}</button><button class="btn acc" data-a="coffeeBlitz">${tt('Take the challenge', 'Nhận thử thách')}</button></div>`);
+  }
+  function renderHud() {
+    const h = $('#hud'); if (!h || app !== 'home') return;
+    if (decorating) { h.className = 'deco'; h.innerHTML = decoBar(); decoBar(); return World.setInset(0); }
+    h.className = '';
+    const c = S.active && client(S.active), e = c && S.eng[c.id], list = todays(), nx = !c && nextClient();
+    const closed = ui.hud == null ? window.innerWidth <= 640 : !ui.hud;
+    h.innerHTML = `<section class="hudcard${closed ? ' closed' : ''}">
+      <button class="hudhead" data-a="hudToggle" aria-expanded="${!closed}">${c ? logo(c, 34) : ''}<span class="grow"><b>${c ? esc(c.name) : tt('Between engagements', 'Giữa hai hợp đồng')}</b>
+        <span class="tiny muted">${c ? `${DAYS[e.day - 1].en} · day ${e.day}/5 · ` : ''}${list.length} ${list.length === 1 ? 'task' : 'tasks'} open</span></span><span class="chev">${closed ? '▾' : '▴'}</span></button>
+      <div class="hudbody">${c ? `<div class="pips">${[1, 2, 3, 4, 5].map(d => `<i class="${d < e.day ? 'on' : d === e.day ? 'now' : ''}"></i>`).join('')}</div>
+        <div class="mline small"><span>${tt('Client satisfaction', 'Mức hài lòng của khách hàng')}</span><b class="num">${e.sat}/100</b></div><div class="meter acc"><div style="width:${e.sat}%"></div></div>
+        <div class="hudtasks">${list.map(m => `<button class="htask" data-a="goTask" data-id="${m.id}"><span class="grow">${t(m.subj)}</span><span class="chip acc">${PLACE[taskSpot(m)].name[0]}</span>${m.overdue ? '<span class="chip bad">late</span>' : ''}</button>`).join('') || `<p class="small muted">${tt('All done for today.', 'Đã xong việc hôm nay.')}</p>`}</div>
+        <button class="btn ${list.length ? 'ghost' : 'acc'} sm" data-a="endDay">${tt('End the day', 'Kết thúc ngày')}</button>`
+      : nx ? `<p class="small">${tt(`A new client is waiting: ${nx.name}. Meet them at Reception.`, `Có khách hàng mới: ${nx.name}. Ra lễ tân để gặp.`)}</p><button class="btn acc sm" data-a="nav" data-s="clients">${tt('Walk to Reception', 'Đi ra lễ tân')}</button>`
+        : `<p class="small">${tt('All six story clients are signed off. Open Clients and press "Generate a client" for new work.', 'Đã ký đủ sáu khách hàng cốt truyện. Mở Clients và bấm "Generate a client" để có việc mới.')}</p><button class="btn acc sm" data-a="nav" data-s="clients">${tt('Go to Clients', 'Mở Clients')}</button>`}
+        <button class="btn ghost sm decobtn" data-a="decoStart">${tt('Decorate the office', 'Trang trí văn phòng')} · ${tt(`level ${levelIdx() + 1}`, `cấp ${levelIdx() + 1}`)}</button>
+        <p class="tiny muted hudtip" ${S.day > 1 ? 'hidden' : ''}>${tt('Click a room or a colleague to walk there. Arrow keys / WASD move, Enter interacts, Space skips the walk.', 'Bấm vào phòng hoặc đồng nghiệp để đi tới. Phím mũi tên / WASD để đi, Enter để tương tác, Space để đến ngay.')}</p>
+      </div></section>`;
+    World.setInset(closed ? 0 : 310);
+  }
+  V.task = function () {
+    const m = S.inbox.find(x => x.id === ui.open);
+    if (!m) return go('home');
+    const sp = taskSpot(m);
+    $('#view').innerHTML = winHTML(placeName(sp), `<div class="mread solo" id="mread"></div>`);
+    readMail(m);
+  };
+
+  /* ----- Scene effects ----- */
+  function nightFade(label) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const d = document.createElement('div'); d.className = 'nightfade'; d.innerHTML = `<div>${label}</div>`; document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1800);
+  }
+  function domConfetti() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    const cols = ['#ff4f00', '#2f7f73', '#d98b2b', '#3c6e8f', '#c8553d'];
+    box.innerHTML = Array.from({ length: 80 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${(Math.random() * .7).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.6).toFixed(2)}s"></i>`).join('');
+    document.body.appendChild(box); setTimeout(() => box.remove(), 4200);
+  }
+  function leaveMeeting() { if (!inMeeting) return; inMeeting = false; World.meeting(false); }
+
+  /* ----- Inbox ----- */
+  V.inbox = function () {
+    if (ui.arg) { ui.open = ui.arg; ui.arg = null; }
+    const list = S.inbox.filter(m => ui.tab === 'todo' ? m.status !== 'done' : m.status === 'done');
+    const cur = S.inbox.find(m => m.id === ui.open);
+    $('#view').innerHTML = winHTML(tt('Inbox', 'Hộp thư'), `<div class="mail ${cur ? 'reading' : ''}">
+      <div class="mlist"><div class="mtabs"><button class="${ui.tab === 'todo' ? 'on' : ''}" data-a="tab" data-t="todo">${tt('To do', 'Cần làm')} · ${S.inbox.filter(m => m.status !== 'done').length}</button><button class="${ui.tab === 'done' ? 'on' : ''}" data-a="tab" data-t="done">${tt('Done', 'Đã xong')}</button></div>
+        ${list.map(m => { const c = client(m.cid), p = P[m.from]; return `<button class="mrow ${m.status === 'new' ? 'new' : ''} ${cur && cur.id === m.id ? 'on' : ''}" data-a="openMail" data-id="${m.id}">${avatar(p.av, 40)}<div><div class="who"><b>${esc(p.name)}</b><span class="grow"></span><span class="tiny muted">${tt(`Day ${m.gday}`, `Ngày ${m.gday}`).replace(/<span class="vi">.*?<\/span>/, '')}</span></div>
+          <div class="subj">${t(m.subj)}</div><div class="row" style="gap:6px;margin-top:4px"><span class="chip" style="border-color:${c.color}">${esc(c.short)}</span>${m.kind === 'meeting' ? `<span class="chip acc">${tt('Meeting', 'Cuộc họp')}</span>` : `<span class="chip">${m.hours}h</span>`}${m.status === 'done' ? `<span class="chip ${m.ok ? 'ok' : 'bad'}">${m.ok ? '✓' : '✗'}</span>` : m.overdue ? `<span class="chip bad">${tt('overdue', 'quá hạn')}</span>` : ''}</div></div></button>`; }).join('') || `<p class="small muted" style="padding:14px">${ui.tab === 'todo' ? tt('Nothing to do. Start an engagement from Clients.', 'Không có việc. Hãy bắt đầu một hợp đồng ở mục Khách hàng.') : tt('No finished emails yet.', 'Chưa có email nào hoàn thành.')}</p>`}</div>
+      <div class="mread" id="mread">${cur ? '' : `<div class="muted" style="padding:40px 10px;text-align:center">${tt('Select an email to read it.', 'Chọn một email để đọc.')}</div>`}</div></div>`);
+    if (cur) readMail(cur);
+  };
+  function readMail(m) {
+    const c = client(m.cid), p = P[m.from];
+    if (m.status === 'new') { m.status = 'read'; save(); setTimeout(refreshBar, 0); }
+    const head = `<button class="btn ghost sm back" data-a="mailBack">← ${tt('Inbox', 'Hộp thư')}</button>
+      <div class="mhead">${avatar(p.av, 48)}<div class="grow"><h2>${t(m.subj)}</h2><div class="small muted">${esc(p.name)} · ${t(FR.L(p.role))}</div>
+      <div class="row" style="margin-top:6px"><span class="chip" style="border-color:${c.color}">${esc(c.name)}</span><span class="chip">${tt(`Day ${m.gday}`, `Ngày ${m.gday}`)}</span>${m.kind !== 'meeting' ? `<span class="chip">${tt(`Budget ${m.hours}h`, `Ngân sách ${m.hours} giờ`)}</span>` : ''}</div></div></div>
+      <div class="mbody">${t(m.intro)}</div>`;
+    if (m.kind === 'meeting') {
+      $('#mread').innerHTML = head + `<div class="qbox"><b>${tt('Agenda', 'Chương trình họp')}</b><ol style="margin:8px 0 0"><li>${tt('Board pack: key accounting issues', 'Tài liệu họp: các vấn đề kế toán chính')}</li><li>${tt('Five questions from the committee', 'Năm câu hỏi từ ủy ban')}</li><li>${tt('Sign-off', 'Ký hoàn thành')}</li></ol></div>
+        ${m.status === 'done' ? `<span class="chip ok">${tt('Signed off', 'Đã ký hoàn thành')}</span>` : app !== 'task' ? goBox(m) : `<button class="btn acc" data-a="meeting" data-id="${m.id}">${tt('Join the meeting', 'Vào phòng họp')}</button><p class="tiny muted">${tt('You need at least 3 of 5 answers right to sign off.', 'Cần trả lời đúng ít nhất 3/5 câu để ký hoàn thành.')}</p>`}`;
+      return;
+    }
+    if (m.status !== 'done' && app !== 'task') { $('#mread').innerHTML = head + goBox(m); return; }
+    if (!m.inst || (m.inst.fromNum && m.kind === 'calc' && m.status !== 'done')) { m.inst = FR.instantiate(m.raw, { forceInput: true }); save(); }
+    const it = m.inst;
+    $('#mread').innerHTML = head + `<div class="qbox">${qMeta(it)}<div class="qt">${t(it.q)}</div>${answerHTML(it)}</div>` + (m.status === 'done' ? '<div id="fb"></div>' : toolsHTML());
+    newA(m.raw, it, 'mail', ok => finishMail(m, ok));
+    holdWork(m, `<div class="cbe-sec">${esc(c.name)} · ${tt(`Budget ${m.hours}h`, `Ngân sách ${m.hours} giờ`)}</div><h3>${t(m.subj)}</h3><div>${t(m.intro)}</div>`);
+    if (m.status === 'done') { A.done = true; markAnswer(it, m.resp); $('#fb').innerHTML = reviewerReply(it, m.ok, m.kind === 'post' ? 'david' : 'mai'); }
+    else { const ni = $('#numIn'); if (ni && window.innerWidth > 900) ni.focus(); }
+  }
+  function goBox(m) {
+    const sp = taskSpot(m);
+    return `<div class="qbox gobox"><div class="tiny muted">${tt('Handle this in person', 'Việc này cần gặp trực tiếp')}</div><h3>${placeName(sp)}</h3><p class="small">${tt(PLACE[sp].why[0], PLACE[sp].why[1])}</p><button class="btn acc" data-a="goTask" data-id="${m.id}">${tt('Walk there', 'Đi tới đó')} →</button></div>`;
+  }
+  function finishMail(m, ok) {
+    const c = client(m.cid), e = S.eng[m.cid], resp = readRespSafe(m.inst);
+    m.status = 'done'; m.ok = ok; m.resp = resp; delete m.cells; delete m.fmt; delete m.book; delete m.scratch;
+    const desk = m.kind === 'calc' || m.kind === 'post', calm = !ok && has('chair') && !S.today.calm;
+    const mins = Math.max(30, m.hours * 60 - (desk && has('dual') ? 30 : 0)) + (ok ? 0 : 60), xp = Math.round((ok ? (desk ? 30 : 20) : 5) * (S.office.boba === S.day ? 1.25 : 1)), cash = ok ? pay(40) : 0, sat = (ok ? 3 : calm ? 0 : -3) - (m.overdue ? 1 : 0);
+    if (calm) S.today.calm = true;
+    S.clock += mins; S.today.mins += mins; S.today.tasks++; if (ok) S.today.right++; S.today.earned += cash; S.today.sat += sat;
+    if (e) { e.done++; if (ok) e.right++; e.sat = Math.max(0, Math.min(100, e.sat + sat)); }
+    S.cash += cash; addXP(xp);
+    if (World.react) World.react(ok, ok ? `+${xp} XP · +${money(cash)}` : `+${xp} XP · rework`);
+    $('#fb').innerHTML = reviewerReply(m.inst, ok, m.kind === 'post' ? 'david' : 'mai');
+    const tools = document.querySelector('.tools'); if (tools) tools.innerHTML = `<button class="btn" id="nextBtn" data-a="nextMail">${todays().length ? tt('Next task', 'Việc tiếp theo') : tt('Back to the office', 'Về văn phòng')} →</button><span class="small muted">+${xp} XP${cash ? ` · +${money(cash)}` : ''} · ${tt(`${(mins / 60).toFixed(1)}h billed`, `${(mins / 60).toFixed(1)} giờ`)}</span>`;
+    if (S.active === m.cid && !todays().length) setTimeout(() => { pushChat('mai', engDay() < 5 ? { en: 'Inbox clear — nice. You can end the day from your desk.', vi: 'Hộp thư sạch rồi — tốt lắm. Em có thể kết thúc ngày ở màn hình bàn làm việc.' } : { en: 'Done for today.', vi: 'Xong việc hôm nay.' }); save(); }, 400);
+    if (S.clock >= 540 && !S.lateWarned) { S.lateWarned = true; setTimeout(() => toast(tt("It's past 17:30. Overtime is fine, but don't forget to go home.", 'Đã quá 17:30. Tăng ca cũng được, nhưng nhớ về nhà nhé.')), 1200); }
+    save(); checkAch(); refreshBar();
+  }
+  function readRespSafe(it) { try { return readResp(); } catch (e) { return null; } }
+
+  /* ----- Clients ----- */
+  const eStatus = c => {
+    const e = S.eng[c.id];
+    return S.active === c.id ? tt(`In progress · day ${e.day}/5`, `Đang làm · ngày ${e.day}/5`) : e && e.stars ? `${'★'.repeat(e.stars)}${'☆'.repeat(3 - e.stars)} ${tt('Signed off', 'Đã hoàn thành')}` : tt('Ready to start', 'Sẵn sàng');
+  };
+  function extraHTML() {
+    const list = (S.extra || []).slice().reverse();
+    return `<h3 style="margin-top:26px">${tt('New engagements, generated', 'Khách hàng mới, tạo tự động')}</h3>
+      <p class="small muted">${tt('A new company with its own week of tasks and a committee meeting. Make as many as you like.', 'Công ty mới với một tuần công việc và buổi họp ủy ban riêng. Tạo bao nhiêu tùy bạn.')}</p>
+      <div class="row genrow"><select id="genGroup" aria-label="Part"><option value="">${esc(ot({ en: 'Any part', vi: 'Phần bất kỳ' }))}</option>${FR.gen.groups.map(g => `<option value="${g.id}">${esc(ot(g.name))}</option>`).join('')}</select><button class="btn acc" id="genClient" data-a="genClient">${tt('Generate a client', 'Tạo khách hàng')}</button></div>
+      <div class="grid">${list.map(c => `<div class="card client"><div class="row">${logo(c)}<div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${t(c.industry)}</div></div></div>
+        <div><span class="chip">${t(c.part)}</span></div><div class="small">${t(c.brief)}</div><div class="small" style="font-weight:600">${eStatus(c)}</div>
+        <button class="btn ${S.active === c.id ? 'acc' : ''} sm" data-a="startEng" data-c="${c.id}">${S.active === c.id ? tt('Continue', 'Tiếp tục') : S.eng[c.id] && S.eng[c.id].stars ? tt('Do it again (new questions)', 'Làm lại (câu hỏi mới)') : tt('Start engagement', 'Bắt đầu')}</button></div>`).join('')}</div>`;
+  }
+  function genClient() {
+    const contacts = G.clients.map(c => c.contact), c = FR.gen.client($('#genGroup').value, contacts, G.clients.concat(S.extra).map(x => x.name));
+    S.extra.push(c);
+    /* keep the six newest, never dropping the one being worked on */
+    while (S.extra.length > 6) {
+      const i = S.extra.findIndex(x => x.id !== S.active); const old = S.extra.splice(i, 1)[0];
+      S.inbox = S.inbox.filter(m => m.cid !== old.id); delete S.eng[old.id];
+    }
+    save(); render(); toast(tt(`New client: ${c.name}`, `Khách hàng mới: ${c.name}`));
+  }
+  V.clients = function () {
+    $('#view').innerHTML = winHTML(tt('Client portfolio', 'Danh mục khách hàng'), `<p class="muted small" style="margin-top:0">${tt('Each engagement is one working week: four days of emails, then the audit committee meeting on Friday.', 'Mỗi hợp đồng là một tuần làm việc: bốn ngày xử lý email, rồi họp ủy ban kiểm toán vào thứ Sáu.')}</p>
+      <div class="grid">${G.clients.map(c => {
+        const e = S.eng[c.id], open = c.ready && clientOpen(c), active = S.active === c.id;
+        const status = !c.ready ? tt('Coming in the next update', 'Có trong bản cập nhật tới') : active ? tt(`In progress · day ${e.day}/5`, `Đang làm · ngày ${e.day}/5`) : e && e.stars ? `${'★'.repeat(e.stars)}${'☆'.repeat(3 - e.stars)} ${tt('Signed off', 'Đã hoàn thành')}` : open ? tt('Ready to start', 'Sẵn sàng') : tt('Locked: finish the previous client', 'Khóa: hoàn thành khách hàng trước');
+        return `<div class="card client ${open || active ? '' : 'locked'}"><div class="row">${logo(c)}<div class="grow"><b>${esc(c.name)}</b><div class="tiny muted">${t(c.industry)}</div></div></div>
+          <div><span class="chip">${t(c.part)}</span></div><div class="small">${t(c.brief)}</div><div class="small" style="font-weight:600">${status}</div>
+          ${c.ready && (open || active) ? `<button class="btn ${active ? 'acc' : ''} sm" data-a="startEng" data-c="${c.id}">${active ? tt('Continue', 'Tiếp tục') : e && e.stars ? tt('Re-audit (new questions)', 'Kiểm toán lại (câu hỏi mới)') : tt('Start engagement', 'Bắt đầu')}</button>` : ''}</div>`;
+      }).join('')}</div>${extraHTML()}`);
+  };
+
+  /* ----- Chat ----- */
+  V.chat = function () {
+    const d = S.pendingCall && G.dilemmas.find(x => x.r === S.pendingCall);
+    $('#view').innerHTML = winHTML(tt('Team chat', 'Chat nhóm'), `${d ? `<div class="reply bad" style="margin:0 0 16px">${avatar(P[d.from].av, 40)}<div class="grow"><b>${tt(`Missed call: ${esc(P[d.from].name)}`, `Cuộc gọi nhỡ: ${esc(P[d.from].name)}`)}</b><div class="small">${t(FR.L(P[d.from].role))}</div><button class="btn acc sm" style="margin-top:8px" data-a="callBack">${tt('Call back', 'Gọi lại')}</button></div></div>` : ''}
+      <div class="feed">${S.chat.slice(-60).map(m => `<div class="msg ${m.sys ? 'sys' : ''}">${avatar(avOf(m.from), 36)}<div><div class="meta">${esc(m.from === 'me' ? S.name : P[m.from].name)} · ${tt(`Day ${m.day}`, `Ngày ${m.day}`).replace(/<span class="vi">.*?<\/span>/, '')} ${esc(m.time || '')}</div><div class="bub">${t(m.text)}</div></div></div>`).join('') || `<p class="muted">${tt('No messages yet.', 'Chưa có tin nhắn.')}</p>`}</div>`);
+    const v = $('#view'); v.scrollTop = v.scrollHeight;
+  };
+
+  /* ----- Ethics calls ----- */
+  function maybeCall() {
+    if (!S.pendingCall || S.callShown || $('#modal') || !['home', 'inbox', 'chat'].includes(app)) return;
+    S.callShown = true;
+    const d = G.dilemmas.find(x => x.r === S.pendingCall), p = P[d.from];
+    setTimeout(() => {
+      if ($('#modal')) return;
+      SFX.ring();
+      modal(`<div class="tiny" style="opacity:.7">${tt('Incoming call', 'Cuộc gọi đến')}</div><div class="ring">${avatar(p.av, 110)}</div><h2 style="margin:0">${esc(p.name)}</h2><div class="small" style="opacity:.8">${t(FR.L(p.role))}</div>
+        <div class="row" style="justify-content:center;margin-top:18px"><button class="btn ghost" style="color:#fff;border-color:#555" data-a="callLater">${tt('Later', 'Để sau')}</button><button class="btn acc" data-a="callAnswer">${tt('Answer', 'Nghe máy')}</button></div>`, 'call');
+    }, 900);
+  }
+  function showDilemma(rid) {
+    const d = G.dilemmas.find(x => x.r === rid), p = P[d.from];
+    if (World.act) World.act('me', 'phone', 60);
+    const echoes = d.echo ? Object.keys(d.echo).filter(f => S.story.flags[f]).map(f => `<div class="reply" style="margin:10px 0">${avatar(P.mai.av, 32, 'neutral')}<div class="small">${t(d.echo[f])}</div></div>`).join('') : '';
+    modal(`<div class="row">${avatar(p.av, 56)}<div class="grow"><b>${esc(p.name)}</b><div class="tiny muted">${t(FR.L(p.role))}</div></div><span class="chip bad">${t(d.threat)}</span></div>
+      <h2 style="margin-top:14px">${t(d.title)}</h2>${echoes}<div class="bubble" style="--tip:40px">${t(d.text)}</div>
+      <p class="small muted">${tt('What do you do? Your choice affects your reputation, client relationships and how the story ends.', 'Bạn sẽ làm gì? Lựa chọn ảnh hưởng đến uy tín, quan hệ khách hàng và kết cục câu chuyện.')}</p>
+      <div class="opts">${d.opts.map((o, i) => `<button class="opt" data-a="choose" data-r="${rid}" data-i="${i}"><span class="k">${String.fromCharCode(65 + i)}</span><span>${t(o.t)}</span></button>`).join('')}</div>`);
+  }
+  function choose(rid, i) {
+    const d = G.dilemmas.find(x => x.r === rid), o = d.opts[i];
+    if (S.story.choices[rid] != null) return closeModal();
+    S.story.choices[rid] = i; S.story.rep = Math.max(0, Math.min(100, S.story.rep + o.i)); S.story.rel = Math.max(0, Math.min(100, S.story.rel + o.k));
+    if (o.f) S.story.flags[o.f] = 1;
+    S.pendingCall = null;
+    if (World.act) World.act('me', null, 0);
+    if (o.i > 0) unlock('ethics');
+    pushChat('me', o.t); pushChat('mai', o.res, { sys: true });
+    save(); o.i >= 0 ? SFX.ok() : SFX.bad();
+    const delta = (v, l) => (v ? `<span class="chip ${v > 0 ? 'ok' : 'bad'}">${l} ${v > 0 ? '+' : ''}${v}</span> ` : '');
+    modal(`<h2>${t(d.title)}</h2><p>${t(o.res)}</p><p>${delta(o.i, tt('Reputation', 'Uy tín'))}${delta(o.k, tt('Client relationship', 'Quan hệ khách hàng'))}</p>
+      <p class="small muted">${tt('Your choices are kept in Career. Some will come back later.', 'Lựa chọn của bạn được lưu trong mục Sự nghiệp. Một số sẽ có hệ quả về sau.')}</p><div class="row" style="justify-content:flex-end"><button class="btn acc" data-a="closeRender">${tt('Back to work', 'Quay lại làm việc')}</button></div>`);
+  }
+
+  /* ----- Meeting ----- */
+  let M = null;
+  V.meeting = function () {
+    if (!M) return go('inbox');
+    const c = M.c, contact = c.contact, seats = [contact, 'hale', 'mai', 'me'];
+    if (M.i >= M.case.qs.length) return meetingEnd();
+    const q = M.case.qs[M.i], speaker = M.i % 2 ? 'hale' : contact, si = seats.indexOf(speaker);
+    if (!M.inst || M.instFor !== M.i) { M.inst = FR.instantiate(q, { forceInput: true }); M.instFor = M.i; }
+    $('#view').innerHTML = winHTML(tt(`Audit committee · ${c.short}`, `Ủy ban kiểm toán · ${c.short}`), `
+      <div class="room">${roomSVG()}<div class="seats">${seats.map(s => `<div class="seat ${s === speaker ? 'talk' : ''}">${avatar(avOf(s), window.innerWidth < 640 ? 58 : 84, s === speaker ? 'neutral' : '')}<div class="plate">${esc(s === 'me' ? S.name : P[s].name.split(' ')[0])}</div></div>`).join('')}</div></div>
+      <details class="doc" style="margin-top:14px"><summary><b>${tt('Board pack', 'Tài liệu họp')}</b><div class="small">${t(M.case.title)}</div></summary><div class="stamp">CONFIDENTIAL</div><div style="margin-top:10px">${t(M.case.scenario)}</div></details>
+      <div class="bubble" style="--tip:${12.5 + si * 25}%"><div class="tiny muted">${esc(speaker === 'me' ? S.name : P[speaker].name)} · ${tt(`Question ${M.i + 1} of 5`, `Câu ${M.i + 1}/5`)}</div><div class="qt">${t(M.inst.q)}</div>${answerHTML(M.inst)}</div>
+      ${toolsHTML(tt('Answer', 'Trả lời'))}`, `<span class="chip">${'●'.repeat(M.right)}${'○'.repeat(M.i - M.right)} ${M.right}/${M.i}</span>`);
+    newA(q, M.inst, 'meeting', ok => {
+      if (ok) M.right++;
+      $('#fb').innerHTML = reviewerReply(M.inst, ok, 'mai');
+      document.querySelector('.tools').innerHTML = `<button class="btn" id="nextBtn" data-a="meetNext">${M.i < 4 ? tt('Next question', 'Câu tiếp theo') : tt('Close the meeting', 'Kết thúc cuộc họp')} →</button>`;
+      const st = document.querySelector('.seat.talk svg'); if (st) st.outerHTML = avatar(avOf(speaker), window.innerWidth < 640 ? 58 : 84, ok ? '' : 'sad');
+    });
+    holdWork((M.sheets || (M.sheets = {}))[M.i] || (M.sheets[M.i] = {}), `<div class="cbe-sec">${tt('Board pack', 'Tài liệu họp')}</div><h3>${t(M.case.title)}</h3><div>${t(M.case.scenario)}</div>`);
+  };
+  function meetingEnd() {
+    const c = M.c, e = S.eng[c.id], pass = M.right >= 3, stars = M.right === 5 ? 3 : M.right === 4 ? 2 : pass ? 1 : 0;
+    const m = S.inbox.find(x => x.id === M.mail);
+    S.cnt.meetings++;
+    if (pass) {
+      if (m) { m.status = 'done'; m.ok = true; }
+      const acc = e.done ? Math.round(e.right / e.done * 100) : 0;
+      e.stars = Math.max(e.stars || 0, stars); e.sat = Math.min(100, e.sat + 10);
+      const bonus = pay(600); S.active = null; S.cash += bonus; addXP(150 + 30 * M.right);
+      if (M.right === 5) unlock('perfect');
+      const next = c.gen ? null : G.clients[G.clients.indexOf(c) + 1];
+      const after = c.gen ? { en: 'You can generate another client in Clients.', vi: 'Bạn có thể tạo khách hàng khác trong mục Clients.' } : next ? { en: `Next up: ${next.name}.`, vi: `Tiếp theo: ${next.name}.` } : { en: 'All six files are closed. The final exam is open in the Training centre.', vi: 'Cả sáu hồ sơ đã đóng. Kỳ thi cuối đã mở ở Trung tâm đào tạo.' };
+      pushChat('hale', { en: `Good meeting. ${c.short} is signed off. ${after.en}`, vi: `Buổi họp tốt. Hồ sơ ${c.short} đã được ký. ${after.vi}` });
+      leaveMeeting(); SFX.stamp(); setTimeout(SFX.win, 300); domConfetti(); World.confetti();
+      const rating = acc >= 85 ? ['Exceeds expectations', 'Vượt kỳ vọng'] : acc >= 65 ? ['Meets expectations', 'Đạt kỳ vọng'] : ['Needs development', 'Cần cải thiện'];
+      $('#view').innerHTML = winHTML(tt('Engagement complete', 'Hoàn thành hợp đồng'), `<div style="text-align:center;padding:10px 0 20px"><div class="bigstamp">SIGNED OFF</div><h1 style="margin-top:22px">${esc(c.name)}</h1><div style="font-size:34px;color:var(--accent)">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${[[tt('Committee answers', 'Câu trả lời tại họp'), `${M.right}/5`], [tt('Task accuracy', 'Độ chính xác công việc'), `${acc}%`], [tt('Client satisfaction', 'Hài lòng của khách hàng'), e.sat], [tt('Bonus', 'Thưởng'), money(bonus)]].map(x => `<div class="card"><div class="tiny muted">${x[0]}</div><div class="num" style="font-size:28px;font-weight:700">${x[1]}</div></div>`).join('')}</div>
+        <div class="reply" style="margin-top:18px">${avatar(P.mai.av, 44)}<div><b>${tt(`Performance review: ${rating[0]}`, `Đánh giá hiệu suất: ${rating[1]}`)}</b><div class="small">${acc >= 85 ? tt('Excellent technical work. The client asked for you by name next year.', 'Công việc chuyên môn xuất sắc. Khách hàng muốn bạn tiếp tục năm sau.') : acc >= 65 ? tt('Solid work. Use your review notes to close the gaps.', 'Làm tốt. Dùng ghi chú rà soát để lấp các lỗ hổng.') : tt('We got there, but your review notes need attention before the next client.', 'Cuối cùng cũng xong, nhưng em cần xem lại ghi chú rà soát trước khách hàng tiếp theo.')}</div></div></div>
+        <div class="row" style="margin-top:16px"><button class="btn acc" data-a="go" data-s="clients">${tt('Client portfolio', 'Danh mục khách hàng')}</button><button class="btn ghost" data-a="go" data-s="notes">${tt('Review notes', 'Ghi chú rà soát')}</button></div>`);
+    } else {
+      e.meet = (e.meet || 0) + 1; e.sat = Math.max(0, e.sat - 8); SFX.bad(); leaveMeeting();
+      $('#view').innerHTML = winHTML(tt('Meeting closed', 'Cuộc họp kết thúc'), `<div style="text-align:center;padding:10px 0 20px"><div class="bigstamp" style="border-color:var(--bad);color:var(--bad)">NOT YET</div><h2 style="margin-top:20px">${tt(`${M.right}/5 answers right — the committee wants more work.`, `Đúng ${M.right}/5 câu — ủy ban yêu cầu làm thêm.`)}</h2></div>
+        <div class="reply">${avatar(P.hale.av, 44, 'neutral')}<div>${tt("We'll reconvene tomorrow. Read the board pack again and check your review notes tonight.", 'Ngày mai chúng ta họp lại. Tối nay hãy đọc lại tài liệu họp và xem ghi chú rà soát.')}</div></div>
+        <div class="row" style="margin-top:16px"><button class="btn acc" data-a="endDay">${tt('End the day', 'Kết thúc ngày')}</button><button class="btn ghost" data-a="go" data-s="notes">${tt('Review notes', 'Ghi chú rà soát')}</button></div>`);
+    }
+    M = null; save(); checkAch(); refreshBar();
+  }
+
+  /* ----- Handbook ----- */
+  V.book = function () {
+    const ready = G.clients.filter(c => c.ready);
+    $('#view').innerHTML = winHTML(tt('Technical handbook', 'Sổ tay kỹ thuật'), `<p class="small muted" style="margin-top:0">${tt('Short notes on the key rules. Cards open as you answer questions on each topic.', 'Ghi chú ngắn về các quy tắc chính. Thẻ được mở khi bạn trả lời câu hỏi của từng chủ đề.')} ${availCards().filter(cardOpen).length}/${availCards().length}</p>
+      ${ready.map(c => `<div class="row" style="margin:18px 0 10px">${logo(c, 30)}<h3 style="margin:0">${t(c.part)}</h3></div><div class="grid">${FR.cards.filter(k => c.topics.includes(k.topic)).map(cardHTML).join('')}</div>`).join('')}`);
+    availCards().forEach(k => { if (cardOpen(k)) S.cardsSeen[k.id] = 1; }); checkAch(); save();
+  };
+
+  /* ----- Review notes (spaced repetition) ----- */
+  const BOX_DAYS = [0, 0, 1, 3, 7, 14];
+  const dueKeys = () => Object.keys(S.review).filter(k => S.review[k].due <= Date.now());
+  let R = null;
+  V.notes = function () {
+    if (R) return reviewQ();
+    const keys = Object.keys(S.review), due = dueKeys(), boxes = [1, 2, 3, 4, 5].map(b => keys.filter(k => S.review[k].box === b).length);
+    $('#view').innerHTML = winHTML(tt('Review notes', 'Ghi chú rà soát'), `<p style="margin-top:0">${tt('Every answer you get wrong becomes a review note. Clear a note and it comes back later (1, 3, 7, then 14 days). Miss it and it goes back to the start.', 'Mỗi câu trả lời sai trở thành một ghi chú rà soát. Làm đúng thì ghi chú quay lại sau (1, 3, 7 rồi 14 ngày). Làm sai thì quay về từ đầu.')}</p>
+      <div class="row">${boxes.map((n, i) => `<span class="chip">${tt(`Stage ${i + 1}`, `Mức ${i + 1}`)}: ${n}</span>`).join('')}</div>
+      <p><b>${due.length}</b> ${tt('due now', 'đến hạn')} · ${keys.length} ${tt('in total', 'tổng cộng')}</p>
+      <button class="btn acc" data-a="startReview" ${due.length ? '' : 'disabled'}>${tt(`Clear ${Math.min(10, due.length)} notes`, `Xử lý ${Math.min(10, due.length)} ghi chú`)}</button>`);
+  };
+  function reviewQ() {
+    if (R.i >= R.keys.length) {
+      const r = R; R = null;
+      $('#view').innerHTML = winHTML(tt('Review notes', 'Ghi chú rà soát'), `<h2>${r.c}/${r.keys.length} ${tt('cleared', 'đã xử lý')}</h2><button class="btn" data-a="go" data-s="notes">${tt('Back', 'Quay lại')}</button>`);
+      return;
+    }
+    const key = R.keys[R.i], item = S.review[key];
+    if (!item) { R.i++; return reviewQ(); }
+    const inst = FR.instantiate(item.raw, {});
+    $('#view').innerHTML = winHTML(tt(`Review note ${R.i + 1} of ${R.keys.length}`, `Ghi chú ${R.i + 1}/${R.keys.length}`), `<div class="qbox">${qMeta(inst)}<div class="qt">${t(inst.q)}</div>${answerHTML(inst)}</div>${toolsHTML(tt('Submit', 'Nộp'))}`, `<span class="chip">${tt(`Stage ${item.box}`, `Mức ${item.box}`)}</span>`);
+    newA(item.raw, inst, 'review', ok => {
+      const it = S.review[key];
+      if (!ok) { Object.keys(S.review).filter(k => k !== key && S.review[k].raw.id === it.raw.id && Date.now() - S.review[k].added < 2000).forEach(k => delete S.review[k]); it.box = 1; it.due = Date.now(); }
+      else { R.c++; it.box++; addXP(5); if (it.box > 5) delete S.review[key]; else it.due = Date.now() + BOX_DAYS[it.box] * 864e5; }
+      S.cnt.reviewed++; R.i++; save(); checkAch(); refreshBar();
+      $('#fb').innerHTML = reviewerReply(inst, ok);
+      document.querySelector('.tools').innerHTML = `<button class="btn" id="nextBtn" data-a="reviewNext">${tt('Next', 'Tiếp')} →</button>`;
+    });
+  }
+
+  /* ----- Training ----- */
+  let PR = null, Z = null;
+  V.train = function () {
+    if (X) return openExam();
+    if (LQ) return longQ();
+    if (PR) return practiceQ();
+    if (Z) return blitzQ();
+    const topics = readyTopics();
+    $('#view').innerHTML = winHTML(tt('Training centre', 'Trung tâm đào tạo'), `<div class="grid">
+      ${builderCard()}
+      ${longCard()}
+      <div class="card"><h3>${tt('Practice desk', 'Bàn luyện tập')}</h3><p class="small">${tt('Choose topics and work through questions at your own pace. No clock, no client.', 'Chọn chủ đề và làm câu hỏi theo tốc độ của bạn. Không giới hạn thời gian, không có khách hàng.')}</p>
+        <div class="tplist">${topics.map(id => `<label class="tpl small"><input type="checkbox" class="tp" value="${id}" checked> <span>${t(topicName(id))} <span class="muted tiny">${esc(FR.topics[id].std)}</span></span></label>`).join('')}</div>
+        <div class="row" style="margin-top:10px"><select id="pn" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);min-height:44px"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select><button class="btn acc" data-a="startPractice">${tt('Start', 'Bắt đầu')}</button></div></div>
+      <div class="card"><h3>${tt('Coffee-break challenge', 'Thử thách giờ giải lao')}</h3><p class="small">${tt('90 seconds. Each right answer scores a point and adds 3 seconds. A wrong answer costs 5 seconds.', '90 giây. Mỗi câu đúng được 1 điểm và thêm 3 giây. Câu sai mất 5 giây.')}</p><p class="small">${tt(`Best: <b>${S.best.blitz}</b>`, `Kỷ lục: ${S.best.blitz}`)}</p><button class="btn" data-a="startBlitz">${tt('Start the clock', 'Bắt đầu tính giờ')}</button></div>
+      ${examCard()}</div>`);
+  };
+  /* ----- Section C: long questions on a working sheet ----- */
+  let LQ = null;
+  const longDef = id => FR.long.find(x => x.id === id);
+  function longCard() {
+    const saved = S.lq && !S.lq.done;
+    return `<div class="card wide"><h3>${tt('Section C · Long questions', 'Section C · Câu dài')}</h3>
+      <p class="small">${tt('20 marks each, marked line by line with workings. Figures change every time.', 'Mỗi câu 20 điểm, chấm từng dòng và giải thích cách tính. Số liệu đổi mỗi lần làm.')}</p>
+      ${saved ? `<p><button class="btn acc" id="longResume" data-a="longResume">${tt('Continue your unfinished answer', 'Làm tiếp bài đang dở')}</button></p>` : ''}
+      ${FR.long.map(d => `<div class="row lrow"><div class="grow">${t(d.name)}<div class="tiny muted">${d.kind === 'prep' ? tt('Preparation', 'Lập báo cáo') : tt('Interpretation', 'Phân tích')}${S.longBest[d.id] != null ? ` · ${tt(`best ${S.longBest[d.id]}/20`, `cao nhất ${S.longBest[d.id]}/20`)}` : ''}</div></div><button class="btn sm" data-a="longStart" data-id="${d.id}">${tt('Start', 'Làm')}</button></div>`).join('')}</div>`;
+  }
+  function longStart(id) {
+    const go_ = () => { closeModal(); LQ = S.lq = { q: FR.makeLong(id), typed: {}, cells: null, done: false }; save(); render(); };
+    if (S.lq && !S.lq.done && (Object.keys(S.lq.typed).length || Object.keys(S.lq.cells || {}).length)) {
+      modalCb.longStart = go_;
+      modal(`<p>${tt('Start a new question? Your unfinished answer will be discarded.', 'Bắt đầu câu mới? Bài đang làm dở sẽ bị xóa.')}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Keep it', 'Giữ lại')}</button><button class="btn acc" data-a="longDiscard">${tt('Start new', 'Làm câu mới')}</button></div>`);
+    } else go_();
+  }
+  const num = (v, dp) => (dp ? U.fmt(v, dp) : U.fmt(Math.round(v)));
+  const cellText = x => (x && typeof x === 'object' ? t(x) : typeof x === 'number' ? U.fmt(x) : esc(String(x)));
+  function docHTML(d) {
+    if (d.k === 'text') return `<p>${t(d.x)}</p>`;
+    if (d.k === 'list') return `<ol class="notes">${d.items.map(i => `<li>${t(i)}</li>`).join('')}</ol>`;
+    return `<table class="fs"><thead><tr>${d.head.map((h, i) => `<th${i ? ' class="n"' : ''}>${cellText(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ''}>${cellText(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+  /* mark = result of FR.markLong, or null while answering */
+  function longHTML(q, typed, mark) {
+    const { v, filled } = FR.longValues(q, typed);
+    const cell = c => {
+      if (c.given != null) return `<td class="n given">${U.fmt(c.given)}</td>`;
+      if (c.add) return `<td class="n tot" data-tot="${c.id}">${filled[c.id] ? num(v[c.id]) : '—'}</td>`;
+      const r = mark && mark.res[c.id], val = typed[c.id] != null ? typed[c.id] : '';
+      return `<td class="n"><div class="cin"><input value="${esc(String(val))}" aria-label="${c.id}" disabled class="${r ? (r.ok ? 'ok' : 'bad') : ''}"></div></td>`;
+    };
+    const parts = q.parts.map(p => {
+      if (p.k === 'sheet') {
+        const n = p.cols.length + 1;
+        return `<h3>${t(p.title)}</h3><table class="ws"><thead><tr><th></th>${p.cols.map(c => `<th class="n">${esc(c)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(r => {
+          if (r.h) return `<tr class="head"><td colspan="${n}">${t(r.h)}</td></tr>`;
+          const inputs = r.c.filter(c => c.ans != null), marks = inputs.reduce((a, c) => a + c.marks, 0);
+          let row = `<tr${r.bold ? ' class="b"' : ''}><td>${marks ? `<span class="mk">${marks}</span>` : ''}${t(r.label)}</td>${r.c.map(cell).join('')}</tr>`;
+          if (mark && inputs.length) {
+            const ok = inputs.every(c => mark.res[c.id].ok), own = inputs.some(c => mark.res[c.id].own), work = inputs.map(c => c.work).find(Boolean);
+            row += `<tr class="why ${ok ? 'ok' : 'bad'}"><td colspan="${n}">${ok ? '✓' : '✗'} <b>${inputs.map(c => num(c.ans, c.dp)).join(' · ')}</b>${own ? ` <span class="chip">${tt('method marks: your earlier figure carried through', 'được điểm phương pháp theo số bạn tính trước đó')}</span>` : ''}${work ? `<div>${t(work)}</div>` : ''}</td></tr>`;
+          }
+          return row;
+        }).join('')}</tbody></table>`;
+      }
+      if (p.k === 'choice') {
+        return `<div class="qbox lc"><div class="qt">${t(p.q)} <span class="mk">${p.marks}</span></div><div class="opts">${p.opts.map((o, i) => {
+          const chosen = typed[p.id] === i, cls = mark ? (i === p.ans ? 'ok' : chosen ? 'bad' : '') : chosen ? 'sel' : '';
+          return `<button class="opt ${cls}" aria-pressed="${chosen}" disabled><span class="k">${String.fromCharCode(65 + i)}</span><span>${t(o)}</span></button>`;
+        }).join('')}</div></div>`;
+      }
+      return `<div class="qbox lc"><div class="qt">${t(p.q)}</div><textarea rows="6" disabled aria-label="Written answer">${esc(typed[p.id] || '')}</textarea>${mark ? `<h4>${tt('Marking guide: tick what you covered', 'Gợi ý chấm: tự đánh dấu ý bạn đã viết')}</h4>${p.guide.map(g => `<label class="row small guide"><input type="checkbox"> <span class="grow">${t(g)}</span></label>`).join('')}` : ''}</div>`;
+    }).join('');
+    return `<details class="doc scen"><summary><b>${t(q.title)}</b></summary>${q.docs.map(docHTML).join('')}</details>${parts}`;
+  }
+  let lqItem = null;
+  function longQ() {
+    A = null;
+    if (!LQ.done) {
+      $('#view').innerHTML = '';
+      delete LQ.item;
+      if (!lqItem || lqItem.typed !== LQ.typed) lqItem = { long: true, sec: 'C', q: LQ.q, typed: LQ.typed, cells: LQ.cells, fmt: LQ.fmt || {}, book: LQ.book || {} };
+      const it = lqItem;
+      return CBE.open({ practice: true, title: tt('Section C practice', 'Luyện Section C'), code: '', items: [it], i: 0, end: 0, scratch: LQ.scratch,
+        onChange: () => { LQ.cells = it.cells; LQ.fmt = it.fmt; LQ.book = it.book; save(); }, onScratch: v => { LQ.scratch = v; save(); }, onMove: () => {},
+        onExit: () => { LQ = null; CBE.close(); render(); }, onDiscard: () => {}, onFinish: longSubmit });
+    }
+    CBE.close();
+    const q = LQ.q, mark = FR.markLong(q, LQ.typed);
+    $('#view').innerHTML = winHTML(tt('Section C · marked', 'Section C · đã chấm'), `
+      <div class="score"><div class="bigstamp" ${mark.score >= 10 ? '' : 'style="border-color:var(--bad);color:var(--bad)"'}>${mark.score}/20</div></div>
+      ${longHTML(q, LQ.typed, mark)}
+      <div class="tools"><button class="btn acc" data-a="longStart" data-id="${q.id}">${tt('New figures, try again', 'Số mới, làm lại')}</button><button class="btn ghost" data-a="longClose">${tt('Back to training', 'Quay lại đào tạo')}</button></div>`);
+  }
+  function longSubmit() {
+    if (!LQ || LQ.done) return;
+    LQ.done = true; lqItem = null; CBE.close();
+    const { score } = FR.markLong(LQ.q, LQ.typed);
+    S.longBest[LQ.q.id] = Math.max(S.longBest[LQ.q.id] || 0, score); S.cash += pay(score * 5); addXP(score * 5); save(); refreshBar();
+    if (score >= 10) { SFX.win(); if (score >= 16) domConfetti(); } else SFX.bad();
+    render(); const v = $('#view'); if (v) v.scrollTop = 0;
+  }
+
+  /* ----- Final exam: 15 single questions (Section A) and three cases of five (Section B) ----- */
+  let X = null;
+  const signedOff = () => G.clients.filter(c => S.eng[c.id] && S.eng[c.id].stars).length;
+  function examCard() {
+    const n = signedOff(), open = n === G.clients.length;
+    return `<div class="card" style="${open ? '' : 'opacity:.65'}"><h3>${tt('Final exam', 'Kỳ thi cuối')}</h3>
+      <p class="small">${tt('A full mock in the FR format: Section A (15 questions), Section B (3 cases of 5) and Section C (two 20-mark questions). 3 hours, pass mark 50 out of 100. Your result decides your ending.', 'Đề thi thử đủ cấu trúc FR: Section A (15 câu), Section B (3 tình huống, mỗi tình huống 5 câu) và Section C (2 câu 20 điểm). 3 giờ, đạt từ 50/100. Kết quả quyết định kết cục của bạn.')}</p>
+      ${S.best.exam100 != null ? `<p class="small">${tt(`Best score: <b>${S.best.exam100}/100</b>`, `Điểm cao nhất: ${S.best.exam100}/100`)}</p>` : ''}
+      ${open ? `<button class="btn acc" id="examStart" data-a="startExam">${tt('Enter the exam hall', 'Vào phòng thi')}</button>` : `<span class="chip">${tt(`Locked · ${n}/${G.clients.length} clients signed off`, `Đang khóa · đã ký ${n}/${G.clients.length} khách hàng`)}</span>`}</div>`;
+  }
+  /* ----- Paper builder: tests and exams generated on demand ----- */
+  let custom = false;
+  function builderCard() {
+    const P_ = FR.gen.presets, parts = FR.gen.groups;
+    return `<div class="card wide"><h3>${tt('Paper builder', 'Tạo đề tự động')}</h3>
+      <p class="small">${tt('Generate a test or an exam. No answers are shown until you finish. Each paper has a code, so you can take the same one again.', 'Tự sinh đề kiểm tra hoặc đề thi. Chỉ xem đáp án sau khi làm xong. Mỗi đề có một mã để làm lại đúng đề đó.')}</p>
+      ${S.exam && !X ? `<div class="resume"><div class="grow">${tt('You have an unfinished paper.', 'Bạn còn một đề đang làm dở.')}<div class="tiny muted mono">${esc(S.exam.code || '')}</div></div><button class="btn acc" id="examResume" data-a="examResume">${tt('Continue', 'Làm tiếp')}</button><button class="btn ghost sm" data-a="examDrop">${tt('Discard', 'Bỏ')}</button></div>` : ''}
+      <div class="presets">${P_.map(p => `<button class="preset" data-a="preset" data-id="${p.id}"><b>${t(p.name)}</b><span class="tiny muted">${t(p.note)}</span></button>`).join('')}</div>
+      <details class="custom" ${custom ? 'open' : ''}><summary data-a="toggleCustom">${tt('Build your own', 'Tự chọn cấu hình')}</summary>
+        <div class="checks">${parts.map(g => `<label class="tpl small"><input type="checkbox" class="gp" value="${g.id}" checked> <span>${t(g.name)}</span></label>`).join('')}</div>
+        <div class="nums">
+          <label>${tt('Section A questions', 'Số câu Section A')}<input type="number" id="gA" value="10" min="0" max="60" inputmode="numeric"></label>
+          <label>${tt('Section B cases (0–6)', 'Số tình huống B (0–6)')}<input type="number" id="gB" value="1" min="0" max="6" inputmode="numeric"></label>
+          <label>${tt('Section C questions (0–4)', 'Số câu C (0–4)')}<input type="number" id="gC" value="0" min="0" max="4" inputmode="numeric"></label>
+        </div>
+        <label class="tpl small"><input type="checkbox" id="gT" checked> <span>${tt('Timed (1.8 minutes per mark)', 'Tính giờ (1.8 phút mỗi điểm)')}</span></label>
+        <button class="btn acc" id="genPaper" data-a="genPaper">${tt('Generate paper', 'Tạo đề')}</button></details>
+      <div class="row genrow"><input id="gCode" placeholder="FR-…" aria-label="Paper code" autocomplete="off"><button class="btn" data-a="openCode">${tt('Open a paper code', 'Mở mã đề')}</button></div>
+      ${S.papers.length ? `<h4>${tt('Recent papers', 'Đề đã làm')}</h4>${S.papers.slice(-5).reverse().map(p => `<div class="row lrow"><div class="grow small"><b>${p.score}/${p.max}</b> · ${Math.round(p.score / p.max * 100)}%<div class="tiny muted mono">${esc(p.code)}</div></div><button class="btn sm ghost" data-a="retake" data-code="${esc(p.code)}">${tt('Retake', 'Làm lại')}</button></div>`).join('')}` : ''}</div>`;
+  }
+  function genPaper(spec, seed) {
+    const paper = FR.gen.paper(spec, seed);
+    if (!paper) return toast(tt('Choose at least one part and one question.', 'Chọn ít nhất một phần và một câu.'));
+    begin('paper', paper);
+  }
+  function genCustom() {
+    const ids = [...document.querySelectorAll('.gp:checked')].map(x => x.value);
+    const topics = FR.gen.groups.filter(g => ids.includes(g.id)).flatMap(g => g.topics);
+    genPaper({ topics, a: $('#gA').value, b: $('#gB').value, c: $('#gC').value, timed: $('#gT').checked });
+  }
+  function openCode(code) {
+    const d = FR.gen.decode(code);
+    if (!d) return toast(tt('That code is not valid.', 'Mã đề không hợp lệ.'));
+    genPaper(d.spec, d.seed);
+  }
+  /* weakest topics from everything answered so far */
+  const weakTopics = ids => ids.filter(id => S.ts[id] && S.ts[id].a).sort((a, b) => S.ts[a].c / S.ts[a].a - S.ts[b].c / S.ts[b].a).slice(0, 4);
+
+  function begin(kind, paper) {
+    const go_ = () => {
+      closeModal();
+      S.exam = { kind, code: paper.code, items: paper.items, i: 0, end: paper.minutes ? Date.now() + paper.minutes * 60000 : 0 };
+      save(); X = S.exam; render();
+    };
+    if (S.exam && !X) {
+      modalCb.begin = go_;
+      modal(`<p>${tt('Start a new paper? Your unfinished one will be discarded.', 'Bắt đầu đề mới? Đề đang làm dở sẽ bị bỏ.')}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Keep it', 'Giữ lại')}</button><button class="btn acc" data-a="beginNew">${tt('Start new', 'Làm đề mới')}</button></div>`);
+    } else go_();
+  }
+  const isFinal = () => (X.kind || 'final') === 'final';
+  function startExam() {
+    if (signedOff() < G.clients.length) return;
+    begin('final', FR.gen.paper(FR.gen.presets.find(p => p.id === 'mock').spec()));
+  }
+  function openExam() {
+    A = null; $('#view').innerHTML = '';
+    X.items.forEach(it => { if (!it.long && !it.inst) it.inst = FR.instantiate(it.raw, {}); });
+    X.i = Math.min(X.i, X.items.length - 1);
+    CBE.open({ title: isFinal() ? tt('Final exam · practice simulation', 'Kỳ thi cuối · mô phỏng') : tt('Practice exam', 'Đề luyện tập'), code: isFinal() ? '' : X.code,
+      items: X.items, i: X.i, end: X.end, scratch: X.scratch,
+      onChange: () => save(), onScratch: v => { X.scratch = v; save(); }, onMove: i => { X.i = i; save(); },
+      onExit: () => { X = null; CBE.close(); render(); }, onDiscard: () => { X = null; S.exam = null; save(); CBE.close(); render(); }, onFinish: finishExam });
+  }
+  /* grade one objective item from the answer left in it */
+  const gradeItem = (it, old) => {
+    if (it.resp === undefined && old) return old.ok;
+    return CBE.answered(it) && FR.grade(it.inst, it.resp);
+  };
+  function finishExam() {
+    if (!X) return;
+    const done = X, final = isFinal();
+    CBE.close();
+    /* unanswered questions count as wrong */
+    const res = done.items.map((it, i) => {
+      if (it.long) return null;
+      const inst = it.inst || FR.instantiate(it.raw, {}), ok = gradeItem(Object.assign(it, { inst }), (done.res || [])[i]);
+      record(it.raw, ok);
+      return { ok, inst, sec: it.sec };
+    }).filter(Boolean), longs = done.items.filter(it => it.long).map(it => ({ q: it.q, typed: it.typed, mark: FR.markLong(it.q, it.typed) }));
+    const sec = (letter) => {
+      if (letter === 'C') return { got: longs.reduce((x, l) => x + l.mark.score, 0), max: longs.length * 20 };
+      const list = res.filter(r => r.sec === letter); return { got: list.filter(r => r.ok).length * 2, max: list.length * 2 };
+    };
+    const secs = ['A', 'B', 'C'].map(k => Object.assign({ k }, sec(k))).filter(x => x.max);
+    const score = secs.reduce((x, y) => x + y.got, 0), max = secs.reduce((x, y) => x + y.max, 0), pct = Math.round(score / max * 100), pass = score * 2 >= max;
+    X = null; S.exam = null;
+    let ending = null;
+    if (final) {
+      const id = G.computeEnding(S.story, pass); ending = G.endings.find(e => e.id === id);
+      S.endings[id] = 1; if (['legend', 'partner', 'pressured'].includes(id)) S.ach.partner = S.ach.partner || Date.now();
+      S.best.exam100 = Math.max(S.best.exam100 || 0, score);
+    } else {
+      S.papers.push({ code: done.code, score, max, at: Date.now() }); if (S.papers.length > 20) S.papers.shift();
+    }
+    addXP(score * (final ? 5 : 2)); save(); refreshBar();
+    if (pass) { SFX.win(); domConfetti(); } else SFX.bad();
+    const wrong = res.filter(r => !r.ok);
+    /* score by topic for this paper (Section A and B) */
+    const by = {}; res.forEach(r => { const k = r.inst.topic; if (!k || !FR.topics[k]) return; by[k] = by[k] || [0, 0]; by[k][1]++; if (r.ok) by[k][0]++; });
+    const topicRows = Object.entries(by).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]);
+    const weak = topicRows.filter(([, v]) => v[0] < v[1]).map(([k]) => k).slice(0, 4);
+    $('#view').innerHTML = winHTML(final ? tt('Exam result', 'Kết quả thi') : tt('Paper result', 'Kết quả đề'), `
+      <div style="text-align:center;padding:6px 0 16px"><div class="bigstamp" ${pass ? '' : 'style="border-color:var(--bad);color:var(--bad)"'}>${pass ? 'PASS' : 'NOT YET'}</div>
+        <div class="num" style="font-size:44px;font-weight:700;margin-top:18px">${score}/${max}</div><div class="small muted">${pct}% · ${secs.map(x => `Section ${x.k} ${x.got}/${x.max}`).join(' · ')}</div>${final ? '' : `<div class="tiny muted mono" style="margin-top:6px">${esc(done.code)}</div>`}</div>
+      ${ending ? `<div class="card"><div class="tiny muted">${tt('Your ending', 'Kết cục của bạn')}</div><h2 style="margin:4px 0">${t(ending.name)}</h2><p>${t(ending.text)}</p></div>` : ''}
+      ${topicRows.length ? `<h3 style="margin-top:22px">${tt('By topic', 'Theo chủ đề')}</h3>${topicRows.map(([k, v]) => `<div class="row lrow"><span class="grow small">${t(topicName(k))}</span><b class="num ${v[0] < v[1] ? '' : 'muted'}">${v[0]}/${v[1]}</b></div>`).join('')}` : ''}
+      ${weak.length && !final ? `<p><button class="btn acc" data-a="weakPaper" data-topics="${weak.join(',')}">${tt('New test on your weak topics', 'Tạo đề mới theo chủ đề còn yếu')}</button></p>` : ''}
+      ${wrong.length ? `<h3 style="margin-top:22px">${tt(`Answers to go over (${wrong.length})`, `Các câu cần xem lại (${wrong.length})`)}</h3>${wrong.map(r => `<details class="doc" style="margin-bottom:8px"><summary>${t(topicName(r.inst.topic))}</summary><div style="margin-top:10px">${t(r.inst.q)}</div><div style="margin-top:10px">${reviewerReply(r.inst, false)}</div></details>`).join('')}` : ''}
+      ${longs.length ? `<h3 style="margin-top:22px">${tt('Section C marked sheets', 'Bài Section C đã chấm')}</h3>${longs.map(l => `<details class="doc marked"><summary><b>${l.mark.score}/20</b> · ${t(l.q.title)}</summary>${longHTML(l.q, l.typed, l.mark)}</details>`).join('')}` : ''}
+      <div class="row" style="margin-top:16px"><button class="btn acc" data-a="go" data-s="train">${tt('Back to training', 'Quay lại đào tạo')}</button>${final ? `<button class="btn ghost" data-a="go" data-s="career">${tt('Career', 'Sự nghiệp')}</button>` : `<button class="btn ghost" data-a="retake" data-code="${esc(done.code)}">${tt('Retake this paper', 'Làm lại đề này')}</button>`}</div>`);
+  }
+
+  function practiceQ() {
+    if (PR.i >= PR.qs.length) {
+      const p = PR; PR = null;
+      $('#view').innerHTML = winHTML(tt('Practice desk', 'Bàn luyện tập'), `<h2>${p.c}/${p.qs.length}</h2><p>${tt('Wrong answers were added to your review notes.', 'Câu sai đã được thêm vào ghi chú rà soát.')}</p><button class="btn" data-a="go" data-s="train">${tt('Back to training', 'Quay lại đào tạo')}</button>`);
+      return;
+    }
+    const raw = PR.qs[PR.i], inst = FR.instantiate(raw, {});
+    $('#view').innerHTML = winHTML(tt(`Practice ${PR.i + 1} of ${PR.qs.length}`, `Luyện tập ${PR.i + 1}/${PR.qs.length}`), `<div class="qbox">${qMeta(inst)}<div class="qt">${t(inst.q)}</div>${answerHTML(inst)}</div>${toolsHTML(tt('Submit', 'Nộp'))}`, `<button class="btn ghost sm" data-a="endPractice">${tt('Stop', 'Dừng')}</button>`);
+    newA(raw, inst, 'practice', ok => {
+      if (ok) { PR.c++; addXP(4); }
+      PR.i++; save();
+      $('#fb').innerHTML = reviewerReply(inst, ok);
+      document.querySelector('.tools').innerHTML = `<button class="btn" id="nextBtn" data-a="practiceNext">${tt('Next', 'Tiếp')} →</button>`;
+    });
+  }
+  let zTimer = null;
+  function blitzQ() {
+    if (Z.over) return;
+    const raw = FR.pool(readyTopics(), 1, { genShare: 0.35 })[0], inst = FR.instantiate(raw, { forceMcq: true });
+    $('#view').innerHTML = winHTML(tt('Coffee-break challenge', 'Thử thách giờ giải lao'), `<div class="row" style="margin-bottom:8px"><b class="num" style="font-size:26px">${Z.score}</b><span class="muted small">${tt('points', 'điểm')}</span><span class="grow"></span><b class="num" id="zt">${Math.ceil(Z.left)}s</b></div>
+      <div class="timerbar"><div id="zbar" style="width:${Z.left / 90 * 100}%"></div></div><div class="qbox">${qMeta(inst)}<div class="qt">${t(inst.q)}</div>${answerHTML(inst)}</div>`);
+    newA(raw, inst, 'blitz', ok => {
+      if (ok) { Z.score++; Z.left += 3; } else Z.left -= 5;
+      setTimeout(() => { if (Z && !Z.over && app === 'train') blitzQ(); }, ok ? 350 : 1100);
+    });
+  }
+  function startBlitz() {
+    Z = { score: 0, left: 90, over: false, last: Date.now() };
+    clearInterval(zTimer);
+    zTimer = setInterval(() => {
+      if (!Z || app !== 'train') { clearInterval(zTimer); Z = null; return; }
+      const now = Date.now(); Z.left -= (now - Z.last) / 1000; Z.last = now;
+      const b = $('#zbar'), l = $('#zt'); if (b) b.style.width = Math.max(0, Z.left / 90 * 100) + '%'; if (l) l.textContent = Math.max(0, Math.ceil(Z.left)) + 's';
+      if (Z.left <= 0) {
+        clearInterval(zTimer); Z.over = true; const sc = Z.score; Z = null;
+        const best = sc > S.best.blitz; if (best) S.best.blitz = sc; if (sc >= 15) unlock('blitz15'); const won = pay(sc * (has('barista') ? 8 : 5)); S.cash += won; addXP(sc * 3); save(); SFX.win();
+        $('#view').innerHTML = winHTML(tt('Time!', 'Hết giờ!'), `<div style="text-align:center"><div class="num" style="font-size:64px;font-weight:700">${sc}</div><p>${best ? tt('New personal best!', 'Kỷ lục mới!') : tt(`Best: ${S.best.blitz}`, `Kỷ lục: ${S.best.blitz}`)} · +${money(won)}</p><button class="btn acc" data-a="startBlitz">${tt('Again', 'Chơi lại')}</button> <button class="btn ghost" data-a="go" data-s="train">${tt('Back', 'Quay lại')}</button></div>`);
+      }
+    }, 200);
+    go('train');
+  }
+
+  /* ----- Office shop: what the money is for ----- */
+  const O = () => S.office, owns = id => O().own.includes(id), slotOf = id => Object.keys(O().place).find(k => O().place[k] === id);
+  const stands = it => ['floor', 'big', 'wall'].includes(it.kind);
+  const inUse = it => (stands(it) ? !!slotOf(it.id) : owns(it.id));
+  const comfort = () => SHOP.items.reduce((n, it) => n + (inUse(it) ? SHOP.comfort(it) : 0), 0);
+  const levelIdx = () => { const c = comfort(); let i = 0; SHOP.levels.forEach((l, k) => { if (c >= l.at) i = k; }); return i; };
+  /* every payment grows with the office level */
+  const pay = n => Math.round(n * (1 + SHOP.levels[levelIdx()].bonus / 100));
+  const has = id => owns(id);
+  function syncDecor() {
+    const up = {}; SHOP.items.forEach(i => { if (i.kind === 'up' && owns(i.id)) up[i.id] = 1; });
+    World.setDecor({ place: O().place, up, theme: O().theme, dog: owns('dog'), trophies: Object.values(S.eng).filter(e => e.stars).length });
+  }
+  function levelCheck(before) {
+    const now = levelIdx(); if (now <= before) return;
+    const l = SHOP.levels[now]; SFX.win(); World.confetti(); if (now === SHOP.levels.length - 1) unlock('dream');
+    toast(`<b>${tt(`Office level ${now + 1}: ${l.name.en}`, `Văn phòng cấp ${now + 1}: ${l.name.vi}`)}</b>${tt(`All pay is now ${l.bonus}% higher.`, `Mọi khoản thu nhập tăng ${l.bonus}%.`)}`);
+  }
+  const CATS = [['floor', 'Plants & furniture', 'Cây và nội thất'], ['big', 'Large pieces', 'Đồ lớn'], ['wall', 'On the wall', 'Treo tường'], ['up', 'Upgrades', 'Nâng cấp'], ['theme', 'Floors & walls', 'Sàn và tường'], ['pet', 'Pets', 'Thú cưng'], ['treat', 'Treats', 'Đãi cả nhóm']];
+  const catOf = it => (it.pet ? 'pet' : it.kind);
+  const pics = {}, pic = it => pics[it.id] || (pics[it.id] = World.preview(it));
+  const PARTS = { audit: 'a-', hall: 'h-', wall: 'w-', cat: 'c-' };
+  function shopCard(it) {
+    const own = owns(it.id), used = inUse(it), poor = S.cash < it.price, on = it.of && O().theme[it.of] === it.id;
+    let act;
+    if (it.kind === 'treat') { const had = O()[it.id] === S.day; act = `<button class="btn sm ${had ? 'ghost' : 'acc'}" data-a="shopBuy" data-id="${it.id}" ${had || poor || (it.id === 'pizza' && !S.active) ? 'disabled' : ''}>${had ? tt('Enjoyed today', 'Hôm nay đã đãi') : it.id === 'pizza' && !S.active ? tt('Needs a client', 'Cần có khách hàng') : money(it.price)}</button>`; }
+    else if (!own) act = `<button class="btn sm acc" data-a="shopBuy" data-id="${it.id}" ${poor ? 'disabled' : ''}>${tt(`Buy · ${money(it.price)}`, `Mua · ${money(it.price)}`)}</button>`;
+    else if (stands(it)) act = used ? `<button class="btn sm ghost" data-a="decoStart" data-id="${it.id}">${tt('Move', 'Di chuyển')}</button><button class="btn sm ghost" data-a="shopStore" data-id="${it.id}">${tt('Put away', 'Cất đi')}</button>` : `<button class="btn sm" data-a="decoStart" data-id="${it.id}">${tt('Place it', 'Đặt ra')}</button>`;
+    else if (it.of) act = `<button class="btn sm ${on ? 'ghost' : ''}" data-a="shopTheme" data-id="${it.id}" aria-pressed="${!!on}">${on ? tt('In use · undo', 'Đang dùng · bỏ') : tt('Use it', 'Dùng')}</button>`;
+    else act = `<span class="chip ok">${tt('Installed', 'Đã lắp')}</span>`;
+    return `<div class="shopitem${own ? ' own' : ''}"><img src="${pic(it)}" alt="" width="96" height="84"><div class="grow"><b>${t(it.name)}</b><div class="small muted">${t(it.note)}</div>
+      <div class="row shopact">${act}${it.kind === 'treat' ? '' : `<span class="tiny muted" title="Comfort">+${SHOP.comfort(it)} ${tt('comfort', 'tiện nghi')}</span>`}${!own && poor && it.kind !== 'treat' ? `<span class="tiny muted">${tt(`${money(it.price - S.cash)} to go`, `còn thiếu ${money(it.price - S.cash)}`)}</span>` : ''}</div></div></div>`;
+  }
+  V.shop = function () {
+    const cat = ui.shop || 'floor', c = comfort(), li = levelIdx(), l = SHOP.levels[li], nx = SHOP.levels[li + 1], from = l.at, to = nx ? nx.at : c;
+    $('#view').innerHTML = winHTML(tt('Office shop', 'Cửa hàng văn phòng'), `
+      <div class="shoptop card"><div class="grow"><div class="tiny muted">${tt(`Office level ${li + 1} of ${SHOP.levels.length}`, `Văn phòng cấp ${li + 1}/${SHOP.levels.length}`)}</div><h2 style="margin:2px 0 6px">${t(l.name)}</h2>
+        <div class="meter acc"><div style="width:${nx ? Math.round((c - from) / (to - from) * 100) : 100}%"></div></div>
+        <div class="small" style="margin-top:6px">${nx ? tt(`${c} comfort. ${nx.at - c} more for "${nx.name.en}".`, `${c} điểm tiện nghi. Thêm ${nx.at - c} điểm để lên "${nx.name.vi}".`) : tt(`${c} comfort. This is the top level.`, `${c} điểm tiện nghi. Đây là cấp cao nhất.`)} ${tt(`Pay bonus now: <b>${l.bonus}%</b>`, `Thưởng thu nhập hiện tại: ${l.bonus}%`)}</div></div>
+        <div class="shopcash"><div class="tiny muted">${tt('Your cash', 'Tiền của bạn')}</div><b class="num">${money(S.cash)}</b><button class="btn sm" data-a="decoStart">${tt('Decorate the office', 'Trang trí văn phòng')}</button></div></div>
+      <div class="shoptabs" role="tablist">${CATS.map(k => `<button role="tab" aria-selected="${cat === k[0]}" class="${cat === k[0] ? 'on' : ''}" data-a="shopCat" data-c="${k[0]}">${tt(k[1], k[2])}</button>`).join('')}</div>
+      <div class="shopgrid">${SHOP.items.filter(i => catOf(i) === cat).map(shopCard).join('')}</div>
+      ${stands({ kind: cat }) ? `<p class="small muted">${tt('Comfort counts once a piece is out in the office, not in storage.', 'Điểm tiện nghi chỉ tính khi đồ đã được đặt ra, không tính đồ đang cất.')}</p>` : ''}`);
+    const tabs = document.querySelector('.shoptabs'), on = tabs.querySelector('.on'); tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - 20;
+  };
+  const PRAISE = [['linh', 'Ooh, that looks lovely there!', 'Ồ, đặt ở đó đẹp ghê!'], ['mai', 'Nice touch. Clients will notice.', 'Tinh tế đấy. Khách sẽ để ý cho xem.'], ['david', 'Capitalise it or expense it?', 'Ghi tài sản hay chi phí đây?'], ['front', 'Visitors already asked about it!', 'Khách vừa hỏi về món đó đấy!'], ['hale', 'Tasteful. Keep the receipt.', 'Có gu đấy. Nhớ giữ hóa đơn.']];
+  function praise() { const l = PRAISE.filter(p => World.visible(p[0])), p = l.length && U.pick(l); if (p) World.say(p[0], { en: p[1], vi: p[2] }); }
+  function shopBuy(id) {
+    const it = SHOP.find(id); if (!it || S.cash < it.price) return;
+    const before = levelIdx();
+    if (it.kind === 'treat') {
+      if (O()[id] === S.day || (id === 'pizza' && !S.active)) return;
+      S.cash -= it.price; O()[id] = S.day;
+      if (id === 'pizza') { const e = S.eng[S.active]; e.sat = Math.min(100, e.sat + 4); }
+      save(); go('home'); SFX.win(); World.treat(); setTimeout(() => World.say('linh', id === 'boba' ? { en: 'Milk tea! You are the best.', vi: 'Trà sữa! Bạn là số một.' } : { en: 'Pizza in the pantry, everyone!', vi: 'Mọi người ơi, có pizza!' }), 500);
+      return toast(t(it.note));
+    }
+    if (owns(id)) return;
+    S.cash -= it.price; O().own.push(id); SFX.ok(); unlock('deco');
+    if (it.of) O().theme[it.of] = id;
+    save(); syncDecor(); levelCheck(before);
+    if (stands(it)) return decoStart(id);
+    toast(`<b>${t(it.name)}</b>${it.of ? tt('It is in use now.', 'Đã áp dụng.') : t(it.note)}`); if (it.id === 'dog') unlock('pet'); render();
+  }
+  /* decorating: pick a place on the map */
+  let placing = null, decorating = false;
+  function decoStart(id) {
+    placing = id || null; decorating = true; if (app !== 'home') go('home'); else render();
+  }
+  function decoEnd() { decorating = false; placing = null; World.decorate(null); renderHud(); }
+  function decoBar() {
+    const it = placing && SHOP.find(placing);
+    World.decorate({ kind: it ? it.kind : null, onSlot, pad: ($('#hud').offsetHeight || 130) + 14 });
+    return `<section class="hudcard decobar">${it ? `<img src="${pic(it)}" alt="" width="58" height="51">` : ''}<div class="grow"><b>${it ? tt(`Where should the ${it.name.en} go?`, `Đặt ${it.name.vi} ở đâu?`) : tt('Decorating', 'Đang trang trí')}</b>
+      <div class="tiny muted">${tt('Tap an orange + for a free place, a green pencil to change one. Drag to look around.', 'Bấm dấu + cam để chọn chỗ trống, bút xanh để đổi. Kéo để xem chỗ khác.')}</div></div>
+      <div class="row">${it ? `<button class="btn sm ghost" data-a="decoAuto">${tt('Choose for me', 'Chọn giúp tôi')}</button>` : `<button class="btn sm ghost" data-a="go" data-s="shop">${tt('Shop', 'Cửa hàng')}</button>`}<button class="btn sm acc" data-a="decoEnd">${it ? tt('Keep in storage', 'Để trong kho') : tt('Done', 'Xong')}</button></div></section>`;
+  }
+  function putAt(slot, id) {
+    const before = levelIdx(), old = slotOf(id); if (old) delete O().place[old];
+    O().place[slot] = id; placing = null; save(); syncDecor(); World.sparkle(slot); SFX.ok(); levelCheck(before); renderHud(); setTimeout(praise, 700);
+  }
+  function onSlot(slot) {
+    const sl = SHOP.slots[slot], cur = O().place[slot];
+    if (placing) return putAt(slot, placing);
+    const fits = SHOP.items.filter(i => i.kind === sl.kind && i.id !== cur), mine = fits.filter(i => owns(i.id) && !slotOf(i.id)), shop = fits.filter(i => !owns(i.id));
+    const pickBtn = (i, buy) => `<button class="slotpick" data-a="slotPut" data-slot="${slot}" data-id="${i.id}" ${buy && S.cash < i.price ? 'disabled' : ''}><img src="${pic(i)}" alt="" width="77" height="67"><b>${t(i.name)}</b><span class="small">${buy ? money(i.price) : tt('In storage', 'Trong kho')}</span></button>`;
+    modal(`<div class="row"><h3 class="grow" style="margin:0">${cur ? t(SHOP.find(cur).name) : tt('What goes here?', 'Đặt gì ở đây?')}</h3><b class="num">${money(S.cash)}</b></div>
+      ${cur ? `<div class="row" style="margin:10px 0"><button class="btn sm" data-a="decoStart" data-id="${cur}">${tt('Move it', 'Di chuyển')}</button><button class="btn sm ghost" data-a="shopStore" data-id="${cur}">${tt('Put away', 'Cất đi')}</button></div><p class="small muted">${tt('Or swap it for:', 'Hoặc đổi thành:')}</p>` : ''}
+      <div class="slotgrid">${mine.map(i => pickBtn(i)).join('')}${shop.map(i => pickBtn(i, true)).join('')}</div>${mine.length + shop.length ? '' : `<p class="small">${tt('You already placed everything that fits here.', 'Bạn đã đặt hết đồ vừa chỗ này.')}</p>`}
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-a="close">${tt('Close', 'Đóng')}</button></div>`, 'wide');
+  }
+  /* touching a thing in the office */
+  function onItem(id) {
+    if (id === 'arcade') return coffeeBreak(true);
+    if (id === 'piano') return beep([[523, .16], [659, .16], [784, .16], [1046, .22], [784, .16], [659, .16], [523, .3]]);
+    if (id === 'record') return beep([[392, .22, 'triangle'], [466, .22, 'triangle'], [523, .3, 'triangle'], [466, .2, 'triangle'], [392, .36, 'triangle']]);
+    if (id === 'luckycat') {
+      if (O().lucky === S.day) return toast(tt('The lucky cat has already paid out today.', 'Hôm nay mèo thần tài đã phát lộc rồi.'));
+      const n = 5 + Math.floor(Math.random() * 16); O().lucky = S.day; S.cash += n; SFX.win(); save(); refreshBar();
+      return toast(`<b>+${money(n)}</b>${tt('The lucky cat found some loose change.', 'Mèo thần tài nhặt được ít tiền lẻ.')}`);
+    }
+    if (id === 'trophy') { const n = Object.values(S.eng).filter(e => e.stars).length; return toast(tt(`${n} client file${n === 1 ? '' : 's'} signed off so far.`, `Đã ký ${n} hồ sơ khách hàng.`)); }
+    if (id === 'robot') return World.say('me', { en: 'It filed my lunch receipt. Under "Goodwill".', vi: 'Nó lưu hóa đơn bữa trưa của mình vào mục "Lợi thế thương mại".' });
+    if (id === 'foosball') return World.say('david', { en: 'Audit leads 9 to 7. For now.', vi: 'Kiểm toán đang dẫn 9-7. Tạm thời thôi.' });
+    SFX.ok();
+  }
+
+  /* ----- Career ----- */
+  const PERKS = [['hint', ['Technical desk voucher', 'Phiếu hỏi bộ phận kỹ thuật'], ['Shows a hint or method for one question.', 'Hiện gợi ý hoặc cách làm cho một câu hỏi.'], 80], ['senior', ['Senior\'s time (50/50)', 'Thời gian của trưởng nhóm (50/50)'], ['Removes two wrong options on a single-answer question.', 'Loại hai phương án sai ở câu một đáp án.'], 60]].map(p => [p[0], FR.L(p[1]), FR.L(p[2]), p[3]]);
+  V.career = function () {
+    const ri = rankIdx(), st = S.story;
+    $('#view').innerHTML = winHTML(tt('Career', 'Sự nghiệp'), `
+      <div class="card badge-card">${avatar(meAv(), 96)}<div><div class="tiny muted">Ledger &amp; Partners · ${tt('Employee', 'Nhân viên')} #${String(1000 + (S.name.length * 37) % 900)}</div><h2 style="margin:2px 0">${esc(S.name)}</h2><div>${t(rankName())}</div>
+        <div class="row small" style="margin-top:8px"><span class="chip">${S.xp} XP</span><span class="chip">${money(S.cash)}</span><span class="chip">${S.cnt.right}/${S.cnt.tasks} ${tt('correct', 'đúng')}</span></div><button class="btn ghost sm" style="margin-top:10px" data-a="look">${tt('Change your look', 'Đổi ngoại hình')}</button></div></div>
+      <h3 style="margin-top:22px">${tt('Grade ladder', 'Lộ trình thăng tiến')}</h3><div class="ladder">${G.ranks.map((r, i) => `<span class="${i <= ri ? 'got' : ''}">${t(r[1]).replace(/<span class="vi">.*?<\/span>/, '')} · ${r[0]} XP</span>`).join('')}<span class="${S.ach.partner ? 'got' : ''}">Partner · ${tt('final exam', 'kỳ thi cuối')}</span></div>
+      <h3 style="margin-top:22px">${tt('Professional record', 'Hồ sơ nghề nghiệp')}</h3>
+      <div class="statrow"><span>${tt('Professional reputation', 'Uy tín nghề nghiệp')}</span><div class="meter ok"><div style="width:${st.rep}%"></div></div><b>${st.rep}</b></div>
+      <div class="statrow"><span>${tt('Client relationships', 'Quan hệ khách hàng')}</span><div class="meter acc"><div style="width:${st.rel}%"></div></div><b>${st.rel}</b></div>
+      ${G.dilemmas.map(d => { const c = st.choices[d.r], cl = G.clients.find(x => x.region === d.r); return `<div class="statrow" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${t(d.title)}</b> <span class="tiny muted">${esc(cl.short)}</span>${c != null ? `<span class="vi" style="font-style:normal;color:var(--ink)">→ ${esc(d.opts[c].t.en)}</span>` : ''}</span><span class="chip ${c == null ? '' : d.opts[c].i > 0 ? 'ok' : 'bad'}">${c == null ? tt('not yet', 'chưa có') : d.opts[c].i > 0 ? tt('principled', 'đúng nguyên tắc') : tt('compromised', 'thỏa hiệp')}</span></div>`; }).join('')}
+      <h3 style="margin-top:22px">${tt('Endings', 'Kết cục')} (${Object.keys(S.endings).length}/${G.endings.length})</h3><p class="small muted">${tt('Your ending is decided by the final exam and your six ethics calls. The exam opens in the Training centre once all six clients are signed off.', 'Kết cục được quyết định bởi kỳ thi cuối và sáu cuộc gọi đạo đức. Kỳ thi mở ở Trung tâm đào tạo khi cả sáu khách hàng đã được ký.')}</p>
+      <div class="ends">${G.endings.map(e => S.endings[e.id] ? `<button class="got" data-a="ending" data-id="${e.id}"><b>${t(e.name)}</b></button>` : `<button disabled><b>???</b><div class="tiny">${t(e.hint)}</div></button>`).join('')}</div>
+      <h3 style="margin-top:22px">${tt('Perks shop', 'Cửa hàng hỗ trợ')}</h3><div class="grid">${PERKS.map(p => `<div class="card"><b>${t(p[1])}</b><div class="small" style="margin:6px 0">${t(p[2])}</div><div class="row"><span class="small">${tt(`You have <b>${S.items[p[0]]}</b>`, `Đang có ${S.items[p[0]]}`)}</span><span class="grow"></span><button class="btn sm" data-a="buy" data-k="${p[0]}" ${S.cash >= p[3] ? '' : 'disabled'}>${money(p[3])}</button></div></div>`).join('')}</div>
+      <h3 style="margin-top:22px">${tt('Achievements', 'Thành tích')} (${Object.keys(S.ach).filter(k => ACH.some(a => a[0] === k)).length}/${ACH.length})</h3><div class="ach">${ACH.map(a => `<div class="${S.ach[a[0]] ? 'got' : ''}"><b>${t(a[1])}</b><div class="tiny">${t(a[2])}</div></div>`).join('')}</div>
+      <h3 style="margin-top:22px">${tt('Topic mastery', 'Mức độ thành thạo')}</h3>${readyTopics().map(id => { const s = S.ts[id] || { a: 0, c: 0 }, pc = s.a ? Math.round(s.c / s.a * 100) : 0; return `<div class="statrow"><span>${t(topicName(id))}</span><div class="meter ${pc >= 70 ? 'ok' : 'acc'}"><div style="width:${pc}%"></div></div><span class="small">${s.a ? pc + '%' : '—'}</span></div>`; }).join('')}
+      <div class="row" style="margin-top:22px"><button class="btn ghost sm" data-a="storyReset">${tt('Replay the story choices', 'Chơi lại các lựa chọn cốt truyện')}</button></div>`);
+  };
+
+  /* ----- Onboarding & settings ----- */
+  const SKINS = ['#f3cdb0', '#e9b48f', '#d49c74', '#b9805a', '#8d5a3b'], HAIRS = ['#1f1713', '#4a2a1a', '#7a3b1e', '#c27a3a', '#e0b96a', '#a6a9ad'], STYLES = Faces.STYLES, EYES = ['#5a3420', '#2b1a12', '#4d6f8c', '#4f7f5a', '#8a6a3a'], EXTRAS = [['glasses', 'Glasses', 'Kính'], ['earring', 'Earrings', 'Khuyên tai'], ['beard', 'Beard', 'Râu']], SHIRTS = ['#ff4f00', '#2d3e50', '#3c6e8f', '#2f7f73', '#b5485f', '#5a4f8c'];
+  const PICKS = { style: ['Hair style', 'Kiểu tóc'], skin: ['Skin', 'Màu da'], hair: ['Hair colour', 'Màu tóc'], eye: ['Eyes', 'Màu mắt'], shirt: ['Shirt', 'Màu áo'] };
+  const pickRow = (k, list) => `<div class="av-pick" role="group" aria-label="${PICKS[k][0]}"><span class="tiny muted">${tt(PICKS[k][0], PICKS[k][1])}</span>${list.map(v => `<button class="${S.av[k] === v ? 'on' : ''}" data-a="avset" data-k="${k}" data-v="${v}" aria-label="${PICKS[k][0]} ${list.indexOf(v) + 1}" style="${k === 'style' ? '' : `background:${v}`}">${k === 'style' ? avatar(Object.assign({}, S.av, { style: v }), 40) : ''}</button>`).join('')}</div>`;
+  const lookHTML = () => `${pickRow('style', STYLES)}${pickRow('hair', HAIRS)}${pickRow('skin', SKINS)}${pickRow('eye', EYES)}${pickRow('shirt', SHIRTS)}
+    <div class="av-pick"><span class="tiny muted">${tt('Extras', 'Phụ kiện')}</span>${EXTRAS.map(x => `<button class="txt${S.av[x[0]] ? ' on' : ''}" aria-pressed="${!!S.av[x[0]]}" data-a="avtoggle" data-k="${x[0]}">${tt(x[1], x[2])}</button>`).join('')}</div>`;
+  function lookBox() {
+    modal(`<div class="row lookhead"><div id="avPrev">${avatar(meAv(), 120)}</div><h2 style="margin:0">${tt('Your look', 'Ngoại hình của bạn')}</h2></div><div style="display:grid;gap:8px;margin-top:10px">${lookHTML()}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn acc" data-a="closeRender">${tt('Done', 'Xong')}</button></div>`);
+  }
+  function onboarding() {
+    if ($('#modal')) return;
+    modal(`<div class="row"><div class="logo-c" style="background:var(--accent)">L&amp;P</div><div><b>Ledger &amp; Partners</b><div class="tiny muted">${tt('New joiner form', 'Phiếu nhân viên mới')}</div></div></div>
+      <h2 style="margin-top:14px">${tt('Welcome to your first day.', 'Chào mừng ngày làm việc đầu tiên.')}</h2>
+      <p class="small">${tt("You join the audit team as an intern. Each client is one week of work: emails to answer, journals to post, an ethics call or two, and an audit committee meeting on Friday. Every task uses ACCA Financial Reporting (FR) knowledge.", 'Bạn vào nhóm kiểm toán với vị trí thực tập sinh. Mỗi khách hàng là một tuần làm việc: trả lời email, lập bút toán, xử lý cuộc gọi đạo đức và họp ủy ban kiểm toán vào thứ Sáu. Mọi công việc đều dùng kiến thức ACCA Financial Reporting (FR).')}</p>
+      <div class="row lookhead"><div id="avPrev">${avatar(meAv(), 96)}</div><div class="grow" style="display:grid;gap:8px">
+        <label class="small"><b>${tt('Your name', 'Tên của bạn')}</b><input id="nameIn" class="text" maxlength="24" value="${esc(S.name)}" placeholder="Minh Anh"></label>
+        </div></div>
+      <div style="display:grid;gap:8px;margin-top:10px">${lookHTML()}</div>
+      <div class="row" style="margin-top:14px"><b class="small">${tt('Language', 'Ngôn ngữ')}</b><button class="langbtn" style="color:var(--ink);border-color:var(--line)" aria-pressed="${S.lang === 'en'}" data-a="setLang" data-v="en">English</button><button class="langbtn" style="color:var(--ink);border-color:var(--line)" aria-pressed="${S.lang === 'both'}" data-a="setLang" data-v="both">English + Tiếng Việt</button></div>
+      <p class="small muted" style="margin:14px 0 0">${tt('An independent study game, not affiliated with ACCA. Progress is saved only in this browser.', 'Game tự học độc lập, không liên kết với ACCA. Tiến độ chỉ lưu trong trình duyệt này.')} <a href="about.html">About</a> · <a href="vi.html">Giới thiệu</a></p>
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn acc" data-a="startJob">${tt('Start my first day', 'Bắt đầu ngày đầu tiên')}</button></div>`);
+  }
+  function settings() {
+    modal(`<h2>${tt('Settings', 'Cài đặt')}</h2>
+      <label class="small"><b>${tt('Name', 'Tên')}</b><input id="setName" class="text" maxlength="24" value="${esc(S.name)}"></label>
+      <div class="row" style="margin-top:12px"><b class="small">${tt('Language', 'Ngôn ngữ')}</b><button class="langbtn" style="color:var(--ink);border-color:var(--line)" aria-pressed="${S.lang === 'en'}" data-a="setLang" data-v="en">English</button><button class="langbtn" style="color:var(--ink);border-color:var(--line)" aria-pressed="${S.lang === 'both'}" data-a="setLang" data-v="both">English + Tiếng Việt</button></div>
+      <label class="row small" style="margin-top:12px"><input type="checkbox" id="setSound" ${S.sound ? 'checked' : ''} style="width:18px;height:18px"> ${tt('Sound effects', 'Âm thanh')}</label>
+      <h3 style="margin-top:16px">${tt('Backup', 'Sao lưu')}</h3><p class="tiny muted">${tt('Progress is saved in this browser. Copy the code to move it to another device.', 'Tiến độ được lưu trong trình duyệt này. Sao chép mã để chuyển sang máy khác.')}</p>
+      <textarea id="saveTxt" style="width:100%;height:80px;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)"></textarea>
+      <div class="row"><button class="btn ghost sm" data-a="exportSave">${tt('Export', 'Xuất mã')}</button><button class="btn ghost sm" data-a="importSave">${tt('Import', 'Nhập mã')}</button><span class="grow"></span><button class="btn sm" style="background:var(--bad)" data-a="resetSave">${tt('Reset everything', 'Xóa toàn bộ')}</button></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn acc" data-a="saveSettings">${tt('Done', 'Xong')}</button></div>
+      <p class="tiny muted">${tt('All questions are original, written around the ACCA FR syllabus topics. Calculations use random figures, so every attempt is new.', 'Toàn bộ câu hỏi là nội dung tự soạn theo các chủ đề của đề cương ACCA FR. Bài tính dùng số liệu ngẫu nhiên nên mỗi lần làm là một đề mới.')}</p>`);
+  }
+
+  /* ============ Events ============ */
+  const H = {
+    go: d => { closeModal(); go(d.s); },
+    nav: d => {
+      closeModal();
+      if (d.s === 'home' || d.s === 'chat' || d.s === 'shop') return go(d.s);
+      travel(NAV_SPOT[d.s], d.s);
+    },
+    goTask: d => { closeModal(); const m = S.inbox.find(x => x.id === +d.id); if (m && m.status !== 'done') goTask(m); },
+    hudToggle: () => { const c = document.querySelector('.hudcard'); ui.hud = c.classList.contains('closed'); renderHud(); },
+    coffeeBlitz: () => { closeModal(); startBlitz(); },
+    close: () => closeModal(),
+    closeRender: () => { closeModal(); render(); },
+    lang: () => { S.lang = S.lang === 'both' ? 'en' : 'both'; save(); render(); },
+    setLang: d => { S.lang = d.v; save(); document.body.classList.toggle('lang-en', S.lang === 'en'); document.querySelectorAll('[data-a="setLang"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.lang)); },
+    settings: () => settings(),
+    saveSettings: () => { const n = $('#setName').value.trim(); if (n) S.name = n; S.sound = $('#setSound').checked; save(); closeModal(); render(); },
+    look: () => lookBox(),
+    avtoggle: (d, el) => { S.av[d.k] = !S.av[d.k]; el.classList.toggle('on', S.av[d.k]); el.setAttribute('aria-pressed', S.av[d.k]); H.avshow(); },
+    avshow: () => { save(); const p = $('#avPrev'); if (p) p.innerHTML = avatar(meAv(), 110); document.querySelectorAll('[data-a="avset"][data-k="style"]').forEach(b => { b.innerHTML = avatar(Object.assign({}, S.av, { style: b.dataset.v }), 40); }); },
+    shopCat: d => { ui.shop = d.c; render(); },
+    shopBuy: d => shopBuy(d.id),
+    shopStore: d => { const k = slotOf(d.id); if (k) delete O().place[k]; save(); syncDecor(); closeModal(); render(); },
+    shopTheme: d => { const it = SHOP.find(d.id); if (O().theme[it.of] === it.id) delete O().theme[it.of]; else O().theme[it.of] = it.id; SFX.ok(); save(); syncDecor(); render(); },
+    decoStart: d => { closeModal(); decoStart(d.id); },
+    decoEnd: () => decoEnd(),
+    decoAuto: () => { const it = SHOP.find(placing), k = Object.keys(SHOP.slots).find(s => SHOP.slots[s].kind === it.kind && !O().place[s]); if (k) putAt(k, it.id); else toast(tt('No free place left. Tap a green pencil to swap.', 'Hết chỗ trống. Bấm bút xanh để đổi đồ.')); },
+    slotPut: d => { const it = SHOP.find(d.id); if (!owns(it.id)) { if (S.cash < it.price) return; S.cash -= it.price; O().own.push(it.id); unlock('deco'); } closeModal(); putAt(d.slot, it.id); refreshBar(); },
+    avset: d => { S.av[d.k] = d.v; const p = $('#avPrev'); if (p) p.innerHTML = avatar(meAv(), 110); document.querySelectorAll(`[data-a="avset"][data-k="${d.k}"]`).forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); document.querySelectorAll('[data-a="avset"][data-k="style"]').forEach(b => { b.innerHTML = avatar(Object.assign({}, S.av, { style: b.dataset.v }), 40); }); },
+    startJob: () => {
+      const n = ($('#nameIn').value || '').trim(); if (!n) return toast(tt('Please enter your name.', 'Hãy nhập tên của bạn.'));
+      S.name = n; S.onboarded = true;
+      pushChat('mai', { en: `Welcome aboard, ${esc(n)}! I'm Mai, your manager. Your first client is Sunrise Furniture — open Clients and start the engagement.`, vi: `Chào mừng ${esc(n)}! Chị là Mai, quản lý của em. Khách hàng đầu tiên là Sunrise Furniture — mở mục Khách hàng và bắt đầu nhé.` });
+      pushChat('linh', { en: 'Hi! I sit next to you. Ask me anything — the coffee machine is the important bit.', vi: 'Chào bạn! Mình ngồi cạnh bạn. Cứ hỏi mình nhé — quan trọng nhất là máy pha cà phê.' });
+      save(); closeModal(); go('home');
+      setTimeout(() => World.say('mai', { en: 'Welcome! Come to Reception to meet your first client.', vi: 'Chào em! Ra lễ tân gặp khách hàng đầu tiên nhé.' }, 7), 500);
+    },
+    startEng: d => startEngagement(d.c),
+    tab: d => { ui.tab = d.t; ui.open = null; render(); },
+    openMail: d => { ui.open = +d.id; if (app !== 'inbox') go('inbox'); else render(); },
+    mailBack: () => { ui.open = null; render(); },
+    pick: d => pick(+d.i),
+    send: () => submit(),
+    pu: d => usePU(d.k),
+    nextMail: () => { const nx = todays()[0]; if (nx) goTask(nx); else go('home'); },
+    endDay: () => endDay(),
+    confirmEnd: () => { const f = modalCb.endDay; modalCb.endDay = null; closeModal(); if (f) f(); },
+    nextDay: () => nextDay(),
+    meeting: d => {
+      const c = client(S.active), mail = +d.id;
+      go('home'); inMeeting = true; World.client(visitor(c)); World.place('meeting'); SFX.mail();
+      World.say('hale', { en: 'Shall we begin?', vi: 'Chúng ta bắt đầu nhé?' });
+      renderHud();
+      World.meeting(true, () => {
+        if (!inMeeting || app !== 'home') return leaveMeeting();
+        M = { c, case: FR.makeCase(c.case), i: 0, right: 0, mail }; M.case.qs.forEach(q => { q.topic = q.topic || c.topics[0]; }); go('meeting');
+      });
+    },
+    meetNext: () => { M.i++; render(); },
+    callAnswer: () => showDilemma(S.pendingCall),
+    callLater: () => { closeModal(); pushChat(G.dilemmas.find(x => x.r === S.pendingCall).from, { en: 'Missed call — please call me back.', vi: 'Cuộc gọi nhỡ — gọi lại cho tôi nhé.' }); save(); render(); },
+    callBack: () => { S.callShown = true; showDilemma(S.pendingCall); },
+    choose: d => choose(d.r, +d.i),
+    topicCards: d => { const list = FR.cards.filter(k => k.topic === d.t && cardOpen(k)); list.forEach(k => { S.cardsSeen[k.id] = 1; }); save(); modal(`<h3>${tt('Handbook', 'Sổ tay')} · ${t(topicName(d.t))}</h3><div class="grid">${list.map(cardHTML).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="close">${tt('Close', 'Đóng')}</button></div>`); },
+    startReview: () => { R = { keys: U.shuffle(dueKeys()).slice(0, 10), i: 0, c: 0 }; render(); },
+    reviewNext: () => render(),
+    startPractice: () => { const ids = [...document.querySelectorAll('.tp:checked')].map(x => x.value); if (!ids.length) return toast(tt('Pick at least one topic.', 'Chọn ít nhất một chủ đề.')); PR = { qs: FR.pool(ids, +$('#pn').value), i: 0, c: 0 }; render(); },
+    practiceNext: () => render(),
+    endPractice: () => { PR = null; render(); },
+    startBlitz: () => startBlitz(),
+    startExam: () => startExam(),
+    workpaper: () => openWork(),
+    examResume: () => { X = S.exam; render(); },
+    examDrop: () => modal(`<p>${tt('Discard the unfinished paper?', 'Bỏ đề đang làm dở?')}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Keep it', 'Giữ lại')}</button><button class="btn acc" data-a="examDropYes">${tt('Discard', 'Bỏ đề')}</button></div>`),
+    examDropYes: () => { S.exam = null; save(); closeModal(); render(); },
+    beginNew: () => { const f = modalCb.begin; modalCb.begin = null; closeModal(); if (f) f(); },
+    genClient: () => genClient(),
+    preset: d => genPaper(FR.gen.presets.find(p => p.id === d.id).spec()),
+    genPaper: () => genCustom(),
+    openCode: () => openCode($('#gCode').value),
+    retake: d => openCode(d.code),
+    weakPaper: d => genPaper({ topics: d.topics.split(','), a: 10, b: 0, c: 0, timed: false }),
+    toggleCustom: (d, el) => { const box = el.closest('details'); box.open = !box.open; custom = box.open; },
+    longStart: d => longStart(d.id),
+    longDiscard: () => { const f = modalCb.longStart; modalCb.longStart = null; closeModal(); if (f) f(); },
+    longResume: () => { LQ = S.lq; render(); },
+    longClose: () => { LQ = null; render(); },
+    buy: d => { const p = PERKS.find(x => x[0] === d.k); if (S.cash < p[3]) return; S.cash -= p[3]; S.items[d.k]++; SFX.ok(); save(); render(); },
+    ending: d => { const e = G.endings.find(x => x.id === d.id); modal(`<h2>${t(e.name)}</h2><p>${t(e.text)}</p><button class="btn" data-a="close">${tt('Close', 'Đóng')}</button>`); },
+    storyReset: () => { modal(`<p>${tt('Clear your six ethics choices and reset reputation? Calls for clients you finish again will ring again.', 'Xóa sáu lựa chọn đạo đức và đặt lại uy tín? Cuộc gọi sẽ đến lại khi bạn làm lại khách hàng.')}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Cancel', 'Hủy')}</button><button class="btn" data-a="storyResetYes">${tt('Reset', 'Đặt lại')}</button></div>`); },
+    storyResetYes: () => { S.story = { rep: G.STORY_START.rep, rel: G.STORY_START.rel, choices: {}, flags: {} }; save(); closeModal(); render(); },
+    exportSave: () => { $('#saveTxt').value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); toast(tt('Code created. Copy and keep it safe.', 'Đã tạo mã. Hãy sao chép và cất giữ.')); },
+    importSave: () => { try { const s = JSON.parse(decodeURIComponent(escape(atob($('#saveTxt').value.trim())))); if (s.v !== 1) throw 0; localStorage.setItem(KEY, JSON.stringify(s)); S = load(); closeModal(); render(); toast(tt('Progress imported.', 'Đã nhập tiến độ.')); } catch (e) { toast(tt('That code is not valid.', 'Mã không hợp lệ.')); } },
+    resetSave: () => { modal(`<p>${tt('Delete all progress, cash and achievements? This cannot be undone.', 'Xóa toàn bộ tiến độ, tiền và thành tích? Không thể hoàn tác.')}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Cancel', 'Hủy')}</button><button class="btn" style="background:var(--bad)" data-a="resetYes">${tt('Delete', 'Xóa')}</button></div>`); },
+    resetYes: () => { localStorage.removeItem(KEY); S = DEF(); closeModal(); app = 'home'; render(); }
+  };
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+    const f = H[el.dataset.a]; if (f) { e.preventDefault(); f(el.dataset, el); }
+  });
+  document.addEventListener('keydown', e => {
+    const tag = (document.activeElement || {}).tagName;
+    if (CBE.isOpen()) return;
+    if ($('#modal')) { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'nameIn') H.startJob(); return; }
+    if (e.key === 'Escape' && app !== 'home') return go('home');
+    if (e.key === 'Escape' && decorating) return decoEnd();
+    if (app === 'home') {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === ' ' && tag !== 'BUTTON') { e.preventDefault(); return World.hurry(); }
+      if (e.key === 'Enter' && tag !== 'BUTTON') { const n = World.near(); if (n) onArrive(n); return; }
+      if (World.key(e.key.length === 1 ? e.key.toLowerCase() : e.key)) { e.preventDefault(); pending = null; intent = null; }
+      return;
+    }
+    if (e.key === 'Enter') {
+      const nx = $('#nextBtn'); if (nx) { e.preventDefault(); return nx.click(); }
+      const sb = $('#sendBtn'); if (sb && A && !A.done && (tag === 'INPUT' || tag === 'BODY' || tag === 'BUTTON')) { e.preventDefault(); return sb.click(); }
+    }
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (/^[1-6]$/.test(e.key) && A && !A.done) pick(+e.key - 1);
+  });
+
+  window.LP = { state: () => S, go, render, cur: () => A };
+  render();
+})();

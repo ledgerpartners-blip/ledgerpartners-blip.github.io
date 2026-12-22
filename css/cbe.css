@@ -1,0 +1,199 @@
+/* Exam screen. A fixed, neutral look of its own, like a test centre terminal. */
+#cbe{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#eef0f3;color:#1b1f24;font:15px/1.45 "Segoe UI",system-ui,sans-serif;color-scheme:light;
+  --line:#c9ced6;--panel:#fff;--panel2:#f3f4f6;--ink:#1b1f24;--muted:#5d6675;--accent:#1f5fa8;--accent2:#e8f1fc;--ok:#1d7a4c;--bad:#b3261e}
+#cbe *{box-sizing:border-box}
+#cbe .grow{flex:1;min-width:0}
+#cbe h3{margin:6px 0 10px;font-size:17px}
+#cbe p{margin:8px 0}
+.cbe-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#1d2b3f;color:#fff;padding:8px 14px;min-height:52px}
+.cbe-top .vi{color:#c6d0e0}
+#cbe .cbe-top .vi,#cbe .cbe-tools .vi,#cbe .cbe-foot .vi,#cbe .cbe-tabs .vi,#cbe .cbe-panes .vi,#cbe .cb .vi{display:none}
+.cbe-code{font:12px "Geist Mono",Consolas,monospace;opacity:.7;word-break:break-all}
+.cbe-time b{font:600 17px "Geist Mono",Consolas,monospace;margin-left:6px}
+.cbe-time b.low{color:#ffb4a8}
+#cbe .cb{min-height:36px;border:1px solid var(--line);background:#fff;color:#1b1f24;border-radius:4px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}
+#cbe .cb:hover{background:var(--accent2)}
+#cbe .cb:disabled{opacity:.4;cursor:default}
+#cbe .cb.go{background:var(--accent);border-color:var(--accent);color:#fff}
+#cbe .cb.flag.on{background:#ffd666;border-color:#c99700}
+.cbe-tools{display:flex;gap:8px;padding:6px 14px;background:#dfe3e9;border-bottom:1px solid var(--line)}
+.cbe-foot{display:flex;gap:8px;padding:8px 14px;background:#1d2b3f;align-items:center}
+.cbe-main{flex:1;min-height:0;display:grid;grid-template-columns:var(--split,46%) 8px minmax(0,1fr)}
+.cbe-main.single{grid-template-columns:minmax(0,1fr)}
+.cbe-left,.cbe-right{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
+.cbe-drag{cursor:col-resize;background:#d3d8e0;border-inline:1px solid var(--line);touch-action:none}
+.cbe-panes{display:none}
+.cbe-scroll{flex:1;overflow:auto;padding:14px 18px}
+.cbe-q{max-width:760px;margin:0 auto 22px}
+.cbe-sec{font-size:12.5px;color:var(--muted);text-transform:none;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+.cbe-sec .vi{display:inline;margin-left:6px}
+.cbe-qt{font-size:16px;margin-bottom:12px}
+.cbe-hint{font-size:13px;color:var(--muted)}
+.cbe-tabs{display:flex;gap:2px;overflow-x:auto;background:var(--panel2);border-bottom:1px solid var(--line);padding:4px 6px 0;flex:none}
+.cbe-tabs button{border:1px solid var(--line);border-bottom:0;background:#e3e6eb;color:var(--ink);padding:7px 14px;border-radius:5px 5px 0 0;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.cbe-tabs button.on{background:#fff;font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+.cbe-notes{padding-left:20px}.cbe-notes li{margin:10px 0}
+.cbe-opts{display:flex;flex-direction:column;gap:6px}
+.cbe-opt{display:flex;gap:6px;align-items:stretch}
+.cbe-opt .pick{flex:1;display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);padding:10px 12px;font:inherit;cursor:pointer}
+.cbe-opt.on .pick{border-color:var(--accent);background:var(--accent2)}
+.cbe-opt .mark{flex:none;width:18px;height:18px;border:2px solid #7b8494;border-radius:50%;margin-top:2px}
+.cbe-opt .mark.box{border-radius:3px}
+.cbe-opt.on .mark{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px #fff}
+.cbe-opt .strike{width:36px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:4px;cursor:pointer}
+.cbe-opt.struck .pick{text-decoration:line-through;opacity:.5}
+#cbe .cbe-num-in{display:flex;gap:8px;align-items:center}
+.cbe-num-in input,.cbe-je select{border:1px solid #7b8494;border-radius:4px;padding:9px 10px;font-size:16px;background:#fff;color:var(--ink);max-width:100%}
+.cbe-je{display:flex;flex-direction:column;gap:10px}
+.cbe-je label{display:flex;gap:10px;align-items:center}
+.cbe-je select{flex:1;min-width:0;max-width:420px}
+.cbe-doc{flex:1;display:flex;flex-direction:column;padding:14px 18px;min-height:0;gap:6px}
+.cbe-doc textarea{flex:1;min-height:180px;resize:none;border:1px solid var(--line);padding:16px;font:16px/1.6 Calibri,"Segoe UI",sans-serif;background:#fff;color:var(--ink)}
+/* spreadsheet */
+.xl-bar{display:flex;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);background:var(--panel2);flex:none}
+.xl-bar input.xl-name{flex:none;width:92px;text-align:center;padding:5px 4px;font-size:13px}
+.xl-fx{font:italic 15px Georgia,serif;color:var(--muted);border:0;background:transparent;min-width:28px;height:28px;cursor:pointer;border-radius:4px}.xl-fx:hover{background:#dcefe4;color:#217346}
+.xl-bar input{flex:1;min-width:0;border:1px solid var(--line);padding:5px 8px;font:14px Calibri,"Segoe UI",sans-serif;background:#fff;color:var(--ink)}
+.xl-bar input:disabled{background:var(--panel2)}
+.xl-wrap{flex:1;overflow:auto;background:#fff;scroll-padding:26px 0 0 42px}
+.xl-wrap.fz{scroll-padding-left:var(--aw,310px)}
+.xl-in{position:relative;width:max-content}
+table.xl{border-collapse:separate;border-spacing:0;table-layout:fixed;width:max-content;font:14px Calibri,"Segoe UI",sans-serif}
+.xl th,.xl td{border-right:1px solid #d5d9de;border-bottom:1px solid #d5d9de;padding:0;height:28px;vertical-align:middle}
+.xl td{background:#fff}
+.xl.fz tbody th+td{position:sticky;left:38px;z-index:4;border-right:2px solid #aab1bb}
+.xl .vi{font-size:11.5px;line-height:1.15}
+.xl thead th{position:sticky;top:0;z-index:8;background:#e8eaed;font-weight:600;color:#444;height:24px}
+.xl tbody th{position:sticky;left:0;z-index:5;background:#e8eaed;font-weight:400;color:#444;width:38px;min-width:38px}
+.xl thead th:first-child{left:0;z-index:9;width:38px}
+.xl.fz thead th:nth-child(2){left:38px;z-index:9;border-right:2px solid #aab1bb}
+.xl td.lbl{padding:3px 6px;line-height:1.25}
+.xl td.title{font-weight:700;background:#dbe7f5}
+.xl td.colhead{font-weight:700;text-align:right;padding:3px 6px;border-bottom:2px solid #555}
+.xl td.head{font-weight:700}
+.xl td.total{font-weight:700}
+.xl td.sum,.xl td.given{text-align:right;padding:3px 6px;background:#f4f5f7;font-variant-numeric:tabular-nums}
+.xl td.sum{font-weight:700;border-top:1px solid #555}
+.xl td.ans{background:#fff8d9;box-shadow:inset 0 0 0 1px #c99700}
+.xl td input{width:100%;height:100%;min-height:27px;border:0;background:transparent;color:inherit;font:inherit;padding:2px 6px;outline:0}
+.xl td input{text-align:left;text-decoration:inherit}.xl td.al input{text-align:inherit!important}.xl td input.mid{text-align:center}
+.xl td input.num{text-align:right;font-variant-numeric:tabular-nums}
+.xl td input.err{color:var(--bad)}
+.xl-rib{display:flex;gap:1px;align-items:center;padding:4px 6px;background:#f3f3f3;border-bottom:1px solid #d6d6d6;overflow-x:auto;flex:none;flex-wrap:wrap;row-gap:2px}
+.xt{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;border:1px solid transparent;background:transparent;color:#333;border-radius:4px;font:13px "Segoe UI",system-ui,sans-serif;cursor:pointer;padding:0 6px}
+.xt b{font-size:17px}
+.xt:hover{background:#dcefe4;border-color:#9fd0b4}.xt:active{background:#b9e0c9}
+.xs{flex:none;width:1px;height:22px;background:#cfcfcf;margin:0 5px}
+.xf{border:0;background:transparent;font-size:15px;min-width:28px;height:28px;color:#b3261e;cursor:pointer}.xf.ok{color:#217346}
+.xl td{position:relative}
+.xl td::after{content:"";position:absolute;inset:-1px 0 0 -1px;pointer-events:none;border:0 solid #217346;z-index:1}
+.xl td.et::after{border-top-width:2px}.xl td.er::after{border-right-width:2px}.xl td.eb::after{border-bottom-width:2px}.xl td.el::after{border-left-width:2px}
+.xl td.in:not(.act)::after{background:rgba(33,115,70,.13)}
+.xl td.ants::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border:0 dashed #217346;animation:ants .7s steps(2) infinite}
+.xl td.alf::before{border-left-width:2px}.xl td.at::before{border-top-width:2px}.xl td.ar::before{border-right-width:2px}.xl td.ab::before{border-bottom-width:2px}
+@keyframes ants{50%{border-color:#8fc7a6}}
+.xl td.ghost{background:#e3f1e9!important;box-shadow:inset 0 0 0 1px #7fb896}
+.xl td.rf{box-shadow:inset 0 0 0 2px var(--rc);background:color-mix(in srgb,var(--rc) 10%,#fff)}
+.xl td:focus{outline:0}
+.xl th.hot{background:#cfe6d9!important;color:#185c37;font-weight:700}
+.xl thead th.hot{box-shadow:inset 0 -2px 0 #217346}.xl tbody th.hot{box-shadow:inset -2px 0 0 #217346}
+.xl th[data-col],.xl th[data-row],.xl th[data-all]{cursor:pointer;user-select:none}
+.rz{position:absolute;right:-4px;top:0;width:9px;height:100%;cursor:col-resize;z-index:4;touch-action:none}
+.fillh{position:absolute;right:-4px;bottom:-4px;width:8px;height:8px;padding:0;background:#217346;border:1px solid #fff;cursor:crosshair;z-index:3;touch-action:none}
+.xl td input.bold{font-weight:700}
+.xl td .v{pointer-events:none}
+.xl td select{width:100%;height:100%;min-height:27px;border:0;background:transparent;color:inherit;font:inherit;padding:2px 4px;outline:0;cursor:pointer}
+.xl-menu{position:fixed;z-index:47;background:#fff;border:1px solid #c6c6c6;box-shadow:0 8px 26px rgba(0,0,0,.24);padding:4px 0;min-width:220px;border-radius:6px}
+.xl-menu button{display:flex;gap:20px;justify-content:space-between;align-items:center;width:100%;border:0;background:transparent;color:#222;padding:7px 14px;font:14px "Segoe UI",system-ui,sans-serif;text-align:left;cursor:pointer}
+.xl-menu button:hover{background:#e6f2ec}.xl-menu kbd{font:12px "Segoe UI",sans-serif;color:#777}
+.xl-foot{display:flex;gap:12px;align-items:center;flex:none;font-size:13px;padding:3px 10px;border-top:1px solid #cfcfcf;background:#f3f3f3;min-height:28px;flex-wrap:wrap}
+.xl-mode{color:#444;min-width:46px}.xl-mode.msg{color:#185c37;font-weight:600}.xl-mode .vi{display:none!important}
+.xl-stats{margin-left:auto;color:#333;white-space:nowrap}
+.xl .mk{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:0 5px;float:right}
+.xl .mk::after{content:" mk"}
+.xl-status{flex:1;min-width:0}
+.xl-status .vi{display:none!important}
+/* tools */
+.cbe-float{position:fixed;right:18px;bottom:70px;z-index:45;width:250px;background:#fff;border:1px solid #7b8494;border-radius:6px;box-shadow:0 12px 34px rgba(0,0,0,.3);overflow:hidden}
+#cbePad{right:auto;left:18px;width:300px}
+.cbe-float .bar{display:flex;gap:8px;align-items:center;background:#1d2b3f;color:#fff;padding:5px 8px;cursor:move;touch-action:none;font-size:14px}
+.cbe-float .bar .vi{display:none}
+.cbe-float .bar button{border:0;background:transparent;color:#fff;font-size:20px;min-width:32px;cursor:pointer}
+.cbe-float input{width:100%;border:0;border-bottom:1px solid var(--line);padding:10px;text-align:right;font:18px "Geist Mono",Consolas,monospace;background:#fff;color:var(--ink)}
+.cbe-float textarea{display:block;width:100%;height:200px;border:0;padding:10px;font:inherit;background:#fffbe8;color:var(--ink);resize:vertical}
+.cbe-float .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px}
+.cbe-float .keys button{min-height:40px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:4px;font-size:16px;cursor:pointer}
+.cbe-float .keys .eq{background:var(--accent);color:#fff}
+.cbe-mask{position:fixed;inset:0;z-index:46;background:rgba(10,15,25,.55);display:grid;place-items:center;padding:16px}
+.cbe-dlg{background:#fff;border-radius:6px;padding:18px;width:100%;max-width:560px;max-height:86vh;overflow:auto}
+.cbe-dlg .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.cbe-nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.cbe-nav button{position:relative;min-height:48px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;font-size:15px;cursor:pointer}
+.cbe-nav button small{display:block;font-size:10px;color:var(--muted)}
+.cbe-nav button.done{background:#cfe0f5}
+.cbe-nav button.cur{outline:3px solid var(--accent)}
+.cbe-nav button i{position:absolute;top:1px;right:4px;font-style:normal;color:#a06a00}
+@media (max-width:800px){
+  .cbe-top{gap:8px;padding:6px 10px;font-size:13px}.cbe-tools{padding:4px 10px;gap:6px}.cbe-foot{padding:6px 8px;gap:5px}
+  #cbe .cb{padding:5px 8px;font-size:13px;min-height:40px}
+  .cbe-panes{display:flex;flex:none}
+  .cbe-panes button{flex:1;border:0;border-bottom:3px solid transparent;background:#fff;color:var(--ink);padding:9px;font:inherit;cursor:pointer}
+  .cbe-panes button.on{border-color:var(--accent);font-weight:700}
+  .cbe-main{display:flex;flex-direction:column}
+  .cbe-main>section{flex:1}
+  .cbe-main[data-pane="q"]>.cbe-right,.cbe-main[data-pane="a"]>.cbe-left{display:none}
+  .cbe-main.single>.cbe-right{display:flex}
+  .cbe-drag{display:none}
+  .cbe-scroll{padding:10px 12px}
+  .xl td input,.xl td select{font-size:16px}
+  .xl-mode:not(.msg){display:none}
+  .xl-rib{flex-wrap:nowrap}.xl-bar input.xl-name{width:76px;font-size:16px}.xl-bar #xlFx{font-size:16px}.xl-top button{min-height:38px;padding:0 13px}.xl-tabs button{min-height:40px}.xl-menu button{min-height:42px}.xl-chart .bar button{min-width:36px;height:36px}.fb{min-width:28px!important;height:26px!important}
+}
+
+@media (pointer:coarse){.fillh{width:20px;height:20px;right:-6px;bottom:-10px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}.xt{min-width:42px;height:42px}.xf{min-width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){.xl td.ants::before{animation:none}}
+
+.cbe-jv{display:grid;grid-template-columns:auto 1fr;border:1px solid var(--line);margin:12px 0;max-width:360px}
+.cbe-jv dt,.cbe-jv dd{margin:0;padding:7px 12px;border-top:1px solid var(--line)}
+.cbe-jv dt:first-of-type,.cbe-jv dd:first-of-type{border-top:0}
+.cbe-jv dt{background:var(--panel2);color:var(--muted)}
+.cbe-jv dd{font:600 16px "Geist Mono",Consolas,monospace}
+/* ---- more of the Excel look ---- */
+.xl-top{display:flex;gap:2px;background:#217346;padding:4px 8px 0;flex:none;overflow-x:auto}
+.xl-top button{border:0;background:transparent;color:#fff;padding:5px 14px 6px;font:13px "Segoe UI",system-ui,sans-serif;border-radius:5px 5px 0 0;cursor:pointer;flex:none}
+.xl-top button:hover{background:rgba(255,255,255,.16)}.xl-top button.on{background:#f3f3f3;color:#185c37;font-weight:600}
+.xt{gap:4px;white-space:nowrap}@media (pointer:fine){.xt{min-width:29px;height:30px;padding:0 4px}.xs{margin:0 3px}}.xt.on{background:#c9e4d4;border-color:#8cc3a4}
+.xt .pick{display:inline-block;min-width:24px;max-width:92px;overflow:hidden;text-overflow:ellipsis;text-align:left;border:1px solid #cfcfcf;background:#fff;padding:3px 6px;border-radius:3px}
+.xt.drop::after{content:"▾";font-size:10px;color:#666;margin-left:-2px}.xt.caret{min-width:18px;padding:0 3px;font-size:10px;color:#666}.xt .ser{font:italic 17px Georgia,serif}.xt u{font-size:16px}
+.xl.nogrid td{border-color:transparent}
+.xl td.cov{display:none}
+.xl td .ov,.xl td .wv{pointer-events:none;color:inherit}
+.xl td::after{z-index:3}
+.xl td .ov{position:absolute;left:6px;top:0;bottom:0;background-color:inherit;display:flex;align-items:center;white-space:pre;overflow:hidden;z-index:2}
+.xl td .wv{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:3px 6px;line-height:1.25}
+.xl td input.hid{color:transparent}.xl td input.hid::selection{color:transparent;background:transparent}.xl td input.over{position:absolute;inset:0;min-height:0}
+.xl td input::selection{background:rgba(33,115,70,.16)}
+.xl td.ans{--cb:#fff8d9}.xl td.sum,.xl td.given{--cb:#f4f5f7}.xl td.title{--cb:#dbe7f5}
+.fb{position:absolute;right:1px;top:50%;transform:translateY(-50%);z-index:3;min-width:18px;height:18px;border:1px solid #bbb;background:#f3f3f3;color:#333;font-size:10px;line-height:1;padding:0;cursor:pointer;border-radius:2px}.fb.on{background:#217346;color:#fff;border-color:#217346}
+.rz.row{position:absolute;left:0;right:0;bottom:-3px;top:auto;height:6px;width:auto;cursor:row-resize}
+.xl-menu{max-height:min(70vh,520px);overflow-y:auto}.xl-menu hr{border:0;border-top:1px solid #e2e2e2;margin:4px 0}.xl-menu button.on{background:#dcefe4}.xl-menu .okb{justify-content:center;background:#217346;color:#fff;margin:4px 10px;width:calc(100% - 20px);border-radius:4px}.xl-menu .okb:hover{background:#185c37}
+.xl-pal{display:grid;grid-template-columns:repeat(6,30px);gap:4px;padding:8px 12px}.xl-menu .xl-pal button{min-height:0;height:26px;width:30px;padding:0;border:1px solid #bbb;border-radius:3px}.xl-menu .xl-pal button.on{outline:2px solid #217346;outline-offset:1px}
+.xl-checks{max-height:220px;overflow-y:auto;padding:4px 12px;font:14px "Segoe UI",sans-serif}.xl-checks label{display:flex;gap:8px;align-items:center;padding:4px 0;cursor:pointer}
+.xl-sug{position:fixed;z-index:48;background:#fff;border:1px solid #bdbdbd;box-shadow:0 6px 20px rgba(0,0,0,.2);border-radius:4px;max-width:min(460px,96vw);font:13px "Segoe UI",sans-serif;overflow:hidden}
+.xl-sug button{display:flex;gap:12px;width:100%;border:0;background:#fff;padding:6px 10px;text-align:left;cursor:pointer;color:#222;font:inherit}.xl-sug button b{min-width:86px;color:#185c37}.xl-sug button span{color:#666}.xl-sug button.on{background:#dcefe4}
+.xl-sug.hint{padding:6px 10px;pointer-events:none;color:#333}.xl-sug.hint b{color:#185c37}.xl-sug small{color:#777}.xl-sug .vi{font-size:12px}
+.xl-tabs{display:flex;gap:1px;background:#e6e6e6;border-top:1px solid #cfcfcf;padding:0 8px;flex:none;overflow-x:auto}
+.xl-tabs button{border:0;background:transparent;color:#444;padding:5px 16px;font:13px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;flex:none}.xl-tabs button:hover{background:#f3f3f3}.xl-tabs button.on{background:#fff;color:#185c37;font-weight:600;box-shadow:inset 0 -3px 0 #217346}.xl-tabs .add{font-size:18px;padding:2px 12px}
+.xl-zoom{display:flex;align-items:center;gap:4px}.xl-zoom button{border:0;background:transparent;font-size:16px;min-width:26px;height:24px;cursor:pointer;color:#333}.xl-zoom b{font-weight:400;min-width:38px;text-align:center}
+.xl-charts{position:absolute;left:0;top:0}
+.xl-chart{position:absolute;z-index:6;background:#fff;border:1px solid #c9c9c9;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:move;outline:0;touch-action:none}.xl-chart svg{display:block;width:100%;height:100%;font-family:"Segoe UI",system-ui,sans-serif}
+.xl-chart.on{border-color:#217346;box-shadow:0 0 0 1px #217346,0 4px 14px rgba(0,0,0,.2)}
+.xl-chart>.bar{display:none;position:absolute;right:4px;top:4px;background:#fff;border:1px solid #d0d0d0;border-radius:4px;padding:1px}.xl-chart.on>.bar,.xl-chart:focus-within>.bar{display:flex}.xl-chart .bar button{border:0;background:transparent;min-width:26px;height:26px;padding:0 3px;cursor:pointer;color:#333;border-radius:3px;font-size:15px}.xl-chart .bar button.on,.xl-chart .bar button:hover{background:#dcefe4}.xl-chart .bar svg{width:17px;height:17px;margin:auto}
+.xl-chart .grip{position:absolute;right:-6px;bottom:-6px;width:16px;height:16px;border-radius:50%;background:#217346;border:2px solid #fff;cursor:nwse-resize;display:none}.xl-chart.on .grip{display:block}
+.xl-chart .hit{fill:transparent}.xl-chart .hit:hover{fill:rgba(0,0,0,.05)}
+.xl-tip{position:fixed;z-index:49;background:#fffbe0;border:1px solid #c9b458;color:#222;padding:5px 9px;font:13px/1.4 "Segoe UI",sans-serif;white-space:pre-wrap;max-width:280px;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.18);border-radius:3px}
+.xl-ask{display:grid;gap:4px;margin:10px 0}.xl-ask input,.xl-ask textarea,.xl-ask select,.xl-fsrch input,.xl-fsrch select,.xl-find input{font:16px "Segoe UI",sans-serif;padding:8px 10px;border:1px solid #bbb;border-radius:4px;background:#fff;color:#222;width:100%;box-sizing:border-box}
+.xl-fsrch{display:flex;gap:8px;margin:8px 0}.xl-fsrch select{width:130px}.xl-flist{height:min(46vh,340px);overflow-y:auto;border:1px solid #ddd}.xl-flist button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee;background:#fff;color:#222;padding:8px 10px;cursor:pointer;font:14px "Segoe UI",sans-serif}.xl-flist button:hover{background:#e6f2ec}.xl-flist b{color:#185c37}.xl-flist i{color:#777;font-style:normal;margin-left:2px}.xl-flist span{display:block;color:#444;font-size:13px}
+.xl-find{display:grid;gap:8px;padding:10px;width:290px;max-width:88vw}.xl-find div{display:flex;gap:6px;flex-wrap:wrap}.xl-find p{margin:0;min-height:20px}
+.xl-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 18px;max-height:56vh;overflow-y:auto}.xl-keys div{display:flex;gap:10px;align-items:baseline}.xl-keys kbd{min-width:120px;font:12px "Segoe UI",sans-serif;color:#185c37}
+@media (max-width:800px){.xl-zoom{display:none}}
