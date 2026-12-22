@@ -366,3 +366,49 @@ tr.why.ok td{background:var(--okbg)}tr.why.bad td{background:var(--badbg)}
 @media (max-width:640px){.dock .only-wide{display:none}.av-pick button{width:44px}.shopcash{grid-auto-flow:row;width:100%}}
 .lookhead{position:sticky;top:-18px;z-index:2;background:var(--panel);align-items:center;gap:14px;flex-wrap:nowrap;padding:6px 0}
 @media (max-width:640px){.dock{gap:2px}.dock button{flex:1 1 40px;letter-spacing:-.02em}}
+
+/* ===== Impact on the client's business ===== */
+.im-scene{display:block;width:100%;height:auto;border-radius:12px}
+.impact{margin-top:16px;max-width:820px;border:1px solid var(--bad);border-radius:14px;padding:16px;background:var(--panel);animation:rise .35s .15s both}
+.impact.full{max-width:none}.impact.good{border-color:var(--ok)}
+.imhead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.imhead>div:first-child{flex:0 0 210px}.imhead h3{margin:0 0 8px;font-size:20px;line-height:1.2}.imhead p{margin:0}
+.imhead>.grow{flex:1 1 220px;min-width:0}
+.imtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px;align-items:center}.imtop h2{margin:0}.imtop .big{font-size:18px;margin:4px 0 14px}
+.chain{list-style:none;margin:16px 0;padding:0;display:grid;gap:0}
+.chain li{position:relative;padding:0 0 14px 28px;animation:rise .4s both}
+.chain li:nth-child(1){animation-delay:.35s}.chain li:nth-child(2){animation-delay:.7s}.chain li:nth-child(3){animation-delay:1.05s;padding-bottom:0}
+.chain li::before{content:"";position:absolute;left:4px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--bad)}
+.chain li:not(:last-child)::after{content:"";position:absolute;left:9px;top:20px;bottom:-4px;width:2px;background:var(--line)}
+.chain li.risk::before{background:var(--panel);box-shadow:inset 0 0 0 2px var(--bad)}
+.imeters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px;margin:12px 0}
+.im1 .mline{align-items:baseline}.im1 .dn{color:var(--bad);font-style:normal;font-size:13px}.im1 .up{color:var(--ok);font-style:normal;font-size:13px}
+.mbar{position:relative;height:9px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.mbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.mbar .gone{background:var(--bad);opacity:.3}.mbar .now{background:var(--ok);width:var(--b);animation:mdrop .9s .6s both cubic-bezier(.3,.8,.3,1)}
+.mbar.mid .now{background:#d98b2b}.mbar.low .now{background:var(--bad)}
+.good .mbar .gone{background:none}
+@keyframes mdrop{from{width:var(--a)}to{width:var(--b)}}
+.imev{border-radius:10px;background:var(--badbg);color:var(--ink);padding:10px 12px;margin:10px 0;font-size:15px}.imev b{color:var(--bad)}.imev b .vi,.imtop .big .vi{display:inline;margin-left:6px}
+.imlist{display:grid;gap:10px}.imrow{display:flex;gap:14px;align-items:center}.imrow p{margin:8px 0 0}.imrow.done{opacity:.7}.imrow .btn{flex:none}
+.hudbiz{display:block;width:100%;margin:12px 0 0;padding:6px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:left}.hudbiz:hover{border-color:var(--accent)}.hudbiz .row{padding:7px 4px 0;gap:6px;flex-wrap:nowrap}.hudbiz .im-scene{height:122px;border-radius:8px}
+.reallife{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.paper{background:#fbf8f1;color:#1b1a18;border-radius:8px;padding:16px 18px;border:1px solid #d9d2c3}.paper .vi{color:#625c52}
+.paper .mast{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:700;text-align:center;line-height:1.1}
+.paper .dateline{display:flex;justify-content:space-between;gap:10px;border-block:1px solid #1b1a18;margin:8px 0 12px;padding:3px 0;font-size:13px}
+.paper h2{font-family:Georgia,'Times New Roman',serif;font-size:25px;line-height:1.15;margin:0 0 12px}.paper p{margin:12px 0 0}.paper .also{border-top:1px solid #d9d2c3;padding-top:10px}
+.paper .im-scene{height:auto;max-height:225px}
+.paper .imev{background:#f6e1dc;color:#1b1a18}.paper .imev b{color:#a82a18}
+.im-truck{animation:imtruck 9s linear infinite}.im-sm{animation:imsm 3.6s linear infinite}.im-sm.b{animation-delay:-1.2s}.im-sm.c{animation-delay:-2.4s}
+.im-cloud{animation:imcloud 26s linear infinite alternate}.im-cloud.slow{animation-duration:38s;animation-direction:alternate-reverse}
+.im-hop{animation:imhop .7s ease-in-out infinite alternate}.im-hop.b{animation-delay:-.3s}.im-hop.c{animation-delay:-.5s}.im-idle{animation:imhop 2.2s ease-in-out infinite alternate}
+.im-go{animation:imgo 8s linear infinite}.im-go.b{animation-delay:-3.4s}.im-rain{animation:imrain .5s linear infinite}.im-fl{animation:imfl 5s steps(1) infinite}
+.im-flag{transform-origin:85px 20px;animation:imflag 1.4s ease-in-out infinite alternate}
+@keyframes imtruck{0%{transform:translateX(-60px)}100%{transform:translateX(330px)}}
+@keyframes imsm{0%{transform:translate(0,0);opacity:.9}100%{transform:translate(16px,-28px);opacity:0}}
+@keyframes imcloud{from{transform:translateX(-14px)}to{transform:translateX(40px)}}
+@keyframes imhop{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes imgo{0%{transform:translateX(-30px);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateX(96px);opacity:0}}
+@keyframes imrain{from{transform:translate(0,0)}to{transform:translate(-4px,14px)}}
+@keyframes imfl{0%,92%{opacity:1}94%,97%{opacity:.4}}
+@keyframes imflag{from{transform:skewY(-5deg)}to{transform:skewY(6deg)}}
+@media (max-width:640px){.imhead>div:first-child{flex:1 1 100%}.imrow{flex-direction:column;align-items:stretch}.paper .mast{font-size:25px}.paper h2{font-size:21px}}
+@media (prefers-reduced-motion:reduce){.im-scene *,.chain li,.impact,.mbar .now{animation:none!important}}
