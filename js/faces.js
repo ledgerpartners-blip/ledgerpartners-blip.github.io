@@ -8,8 +8,8 @@
   const lum = h => { const p = parseInt(full(h).slice(1), 16); return ((p >> 16) * 3 + ((p >> 8) & 255) * 6 + (p & 255)) / 10; };
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const INK = '#0e0b12';
-  const SOFT = ['bob', 'long', 'bun', 'pony', 'wavy', 'twin'];
-  const STYLES = ['messy', 'short', 'side', 'swept', 'crop', 'curly', 'buzz', 'bob', 'long', 'wavy', 'bun', 'pony', 'twin', 'afro'];
+  const SOFT = ['bob', 'long', 'bun', 'pony', 'wavy', 'twin', 'pixie', 'hime', 'glam', 'braid', 'half', 'space'];
+  const STYLES = ['messy', 'short', 'side', 'swept', 'curtain', 'quiff', 'slick', 'wolf', 'crop', 'curly', 'buzz', 'locs', 'afro', 'pixie', 'bob', 'hime', 'long', 'wavy', 'glam', 'half', 'bun', 'space', 'pony', 'braid', 'twin'];
   const OUTFITS = ['shirt', 'suit', 'vest', 'cardigan', 'hoodie', 'tee', 'overalls', 'dress', 'gown'], HATS = ['', 'crown', 'headphones', 'bow', 'flower', 'cap', 'beanie', 'cat', 'band'];
   const GOLD = '#f4b83a', GOLDD = '#c67f1d', GEM = '#2f7fd6', WHITE = '#f8f3e8', TIE = '#ff5a1f', SKY = '#dce9f4', SKYD = '#a4bed4';
 
@@ -63,12 +63,28 @@
     bun: [11, 9, 7, 6, 6, 6, 7, 7, 8, 7, 7, 6, 6, 5, 6, 7, 9, 11],
     pony: [12, 10, 8, 6, 5, 6, 7, 8, 8, 9, 9, 9, 9, 8, 8, 9, 10, 12],
     twin: [12, 10, 9, 8, 9, 9, 8, 9, 7, 9, 9, 8, 9, 9, 8, 9, 10, 12],
-    afro: [11, 9, 8, 7, 7, 6, 7, 6, 6, 6, 7, 6, 7, 6, 7, 8, 9, 11]
+    afro: [11, 9, 8, 7, 7, 6, 7, 6, 6, 6, 7, 6, 7, 6, 7, 8, 9, 11],
+    curtain: [13, 13, 11, 9, 8, 7, 6, 5, 4, 4, 5, 6, 7, 8, 9, 11, 13, 13],
+    quiff: [11, 9, 7, 6, 5, 5, 5, 5, 4, 4, 5, 5, 5, 5, 6, 7, 9, 11],
+    slick: [11, 8, 6, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 6, 8, 11],
+    wolf: [14, 13, 10, 10, 8, 9, 7, 8, 6, 8, 7, 9, 8, 9, 10, 11, 13, 14],
+    locs: [14, 13, 11, 9, 9, 8, 7, 6, 5, 5, 6, 7, 8, 9, 9, 11, 13, 14],
+    pixie: [12, 12, 10, 9, 9, 8, 8, 8, 7, 7, 6, 5, 5, 6, 7, 8, 10, 12],
+    hime: [16, 16, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 16, 16],
+    glam: [16, 15, 12, 9, 7, 5, 4, 5, 6, 7, 7, 8, 8, 9, 10, 12, 15, 16],
+    braid: [12, 10, 8, 7, 6, 5, 5, 6, 6, 7, 7, 8, 8, 8, 8, 9, 10, 12],
+    half: [16, 14, 10, 8, 7, 6, 5, 6, 7, 7, 7, 7, 6, 7, 8, 10, 14, 16],
+    space: [12, 10, 9, 9, 9, 8, 9, 9, 8, 9, 9, 8, 9, 9, 9, 9, 10, 12]
   };
   const AFRO = [5, 8, 10, 11, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 11, 9];
   const TAIL = [[17, 3, 3], [18, 4, 4], [18, 5, 5], [19, 6, 4], [19, 7, 5], [19, 8, 5], [19, 9, 5], [19, 10, 5], [19, 11, 5], [19, 12, 5], [19, 13, 4], [19, 14, 4], [20, 15, 3], [20, 16, 2]];
   const CAP = [4, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9];
-  const TUFT = { swept: [[5, -1], [6, -1], [7, -1], [8, -1], [9, -1], [10, -1], [11, -1], [7, -2], [8, -2], [9, -2], [3, 0], [4, 0], [13, 0], [14, 0], [1, 2], [2, 1], [15, 1], [16, 2], [0, 3], [0, 4], [17, 3], [17, 4], [-1, 6], [-1, 7], [-2, 7], [18, 6], [18, 7], [18, 8], [-1, 9], [-1, 10], [18, 10]], messy: [[2, 1], [1, 3], [0, 5], [-1, 8], [12, -1], [15, 1], [17, 3], [18, 6], [-1, 10], [18, 10], [6, -1]], short: [[4, 0], [13, 0]], side: [[13, 0], [14, 1], [15, 2]], crop: [[4, -1], [7, -1], [8, -1], [11, -1], [12, 0], [14, 0], [3, 1], [15, 1]], curly: [[3, 0], [4, 0], [1, 2], [0, 3], [-1, 5], [-1, 6], [-1, 9], [7, -1], [8, -1], [9, -1], [13, 0], [14, 0], [16, 2], [17, 3], [18, 5], [18, 6], [18, 9]] };
+  /* how the light falls on the newer styles, and how far the hair hangs: front, side, back, portrait */
+  const SHADE = { swept: 'wave', quiff: 'wave', glam: 'wave', curly: 'curl', slick: 'slick', locs: 'locs' };
+  const HANG = { long: [21, 20, 22, 48], wavy: [20, 19, 21, 45], bob: [16, 15, 16, 39], wolf: [17, 17, 18, 42], locs: [17, 17, 18, 43], hime: [21, 20, 22, 48], glam: [21, 20, 22, 48], half: [20, 19, 21, 46] };
+  const RIPPLE = { wavy: 1, glam: 1 }, BUNS = [[2, -2], [15, -2]];
+  const plait = (put, x, y, n, t) => { for (let v = 0; v < n; v++) { const k = v % 3, w = v > n - 3 ? 3 : 4, o = v > n - 3 ? 0 : k === 2 ? 0 : (Math.floor(v / 3) % 2 ? 1 : 0) - 0; for (let i = 0; i < w; i++) put(x + i + (w === 3 ? 0 : o ? 1 : 0), y + v, k === 2 ? t.hD : i === (o ? 2 : 1) && k === 0 ? t.hL : i === w - 1 ? t.hD : t.hr); } for (let i = 0; i < 3; i++) put(x + i, y + n, TIE); for (let i = 0; i < 3; i++) put(x + i, y + n + 1, i === 1 ? t.hM : t.hr); };
+  const TUFT = { quiff: [[3, 0], [4, 0], [4, -1], [5, -1], [6, -1], [7, -1], [8, -1], [9, -1], [10, -1], [11, -1], [12, -1], [13, -1], [13, 0], [14, 0], [5, -2], [6, -2], [7, -2], [8, -2], [9, -2], [10, -2], [11, -2], [12, -2], [13, -2], [14, -1], [7, -3], [8, -3], [9, -3], [10, -3], [11, -3], [12, -3], [10, -4], [11, -4], [15, 1], [2, 1]], slick: [[7, -2], [8, -2], [9, -2], [10, -2], [4, 0], [13, 0], [5, -1], [6, -1], [7, -1], [8, -1], [9, -1], [10, -1], [11, -1], [12, -1]], wolf: [[2, 1], [0, 4], [-1, 8], [12, -1], [7, -1], [17, 4], [18, 8], [-1, 12], [18, 12], [-2, 13], [19, 13]], curtain: [[6, -1], [7, -1], [10, -1], [11, -1], [-1, 9], [-1, 10], [18, 9], [18, 10]], locs: [[4, -1], [7, -1], [10, -1], [13, -1], [1, 1], [16, 1]], pixie: [[9, -1], [10, -1], [11, -1], [16, 2], [18, 9], [-1, 10]], glam: [[5, -1], [6, -1], [7, -1], [8, -1], [9, -1], [10, -1], [3, 0], [4, 0], [13, 0], [14, 0], [2, 1], [15, 1], [16, 2], [1, 2]], swept: [[5, -1], [6, -1], [7, -1], [8, -1], [9, -1], [10, -1], [11, -1], [7, -2], [8, -2], [9, -2], [3, 0], [4, 0], [13, 0], [14, 0], [1, 2], [2, 1], [15, 1], [16, 2], [0, 3], [0, 4], [17, 3], [17, 4], [-1, 6], [-1, 7], [-2, 7], [18, 6], [18, 7], [18, 8], [-1, 9], [-1, 10], [18, 10]], messy: [[2, 1], [1, 3], [0, 5], [-1, 8], [12, -1], [15, 1], [17, 3], [18, 6], [-1, 10], [18, 10], [6, -1]], short: [[4, 0], [13, 0]], side: [[13, 0], [14, 1], [15, 2]], crop: [[4, -1], [7, -1], [8, -1], [11, -1], [12, 0], [14, 0], [3, 1], [15, 1]], curly: [[3, 0], [4, 0], [1, 2], [0, 3], [-1, 5], [-1, 6], [-1, 9], [7, -1], [8, -1], [9, -1], [13, 0], [14, 0], [16, 2], [17, 3], [18, 5], [18, 6], [18, 9]] };
   /* soft waves brushed back from the brow */
   function waveAt(u, v) { const c = ((v + .55 * Math.abs(u - 11) + 1.3 * Math.sin(u * .75)) % 4 + 4) % 4; return v < -1 ? '' : c < .9 ? ((u + v) % 6 < 4 && v < 9 ? 'hM' : '') : c < 1.5 && (u + v) % 6 < 2 && v < 7 ? 'hL' : c > 3.1 && v > 0 && (u + 2 * v) % 7 < 4 ? 'hD' : v > 8 && c > 2 ? 'hD' : ''; }
   /* the broken band of light across the hair, plus darker ends */
@@ -76,6 +92,9 @@
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       if (g.get(x, y) !== t.hr || !own(x, y)) continue;
       const u = x - x0, v = y - y0, k = Math.abs(u - 8.5), band = 3.4 + k * k * .035;
+      if (curly === 'locs') { const m = (u + 30) % 3; g.set(x, y, m === 2 ? t.hD : (v + (u + 30) % 2 * 2) % 4 === 0 ? t.hL : m === 0 ? t.hM : t.hr); continue; }
+      if (curly === 'slick') { if (k > 6.6 && v > 3) g.set(x, y, (u + v) % 2 ? t.hD : t.hr); else { const m = (u + 1 + (v > 2 ? 0 : u < 9 ? 1 : 3)) % 4; if (m === 0) g.set(x, y, t.hD); else if (m === 2 && v < 4 && v > -1) g.set(x, y, v === 1 || v === 2 ? t.hL : t.hM); } continue; }
+      if (curly === 'curl') curly = true;
       if (curly === 'wave') { const m = waveAt(u, v); if (m) g.set(x, y, t[m]); continue; }
       if (curly) { const m = (u + (v >> 1)) % 4; if (m === 0 && v % 2 === 0 && v < 9) g.set(x, y, v < 5 ? t.hL : t.hM); else if (m === 2 && v % 2) g.set(x, y, t.hD); continue; }
       if (v >= band && v < band + 1 && k < 7.4) g.set(x, y, (u + 1) % 4 === 0 ? t.hM : t.hL);
@@ -88,16 +107,18 @@
   /* one head, seen from the front, from the side (looking right) or from behind */
   function head(a, view, o) {
     const g = new Grid(W, H), t = tones(a), st = FR[a.style] ? a.style : 'short', soft = isSoft(a), x0 = CX - 9, y0 = 13, P = (u, v, c) => g.set(x0 + u, y0 + v, c), hair = () => true, mood = o.mood || '';
-    const long = { long: 21, wavy: 20, bob: 16 }[st] || 0, curly = st === 'curly' || st === 'afro';
+    const long = HANG[st] ? HANG[st][0] : 0, lid = a.hat === 'cap' || a.hat === 'beanie', tuft = lid ? [] : TUFT[st] || [], topB = !lid && st === 'half' ? 'bun' : st;
+    const bunsAt = (put, l) => l.forEach(([u, v]) => [[2, 4], [1, 5], [0, 6], [0, 6], [0, 6], [1, 5]].forEach(([p, q], j) => { for (let i = p; i < q; i++) put(u - 3 + i, v - 3 + j, j === 1 && i < 4 ? t.hL : j === 2 && i === 1 ? t.hL : i === 5 || j === 5 ? t.hD : j === 3 && i > 2 ? t.hD : t.hr); }));
     const back = new Grid(W, H), B = (u, v, c) => back.set(x0 + u, y0 + v, c);
     const cap = st === 'buzz' ? CAP.map((n, i) => (i === 0 ? 3 : i === 1 ? 5 : n - (i < 5 ? 1 : 0))) : CAP;
     if (view === 'front') {
       /* hair behind the head */
-      if (long) { for (let v = 6; v <= long; v++) { const w = st === 'bob' ? (v > 14 ? 9 : 10) : st === 'wavy' ? 10 + (Math.floor(v / 3) % 2) - (v > 19 ? 1 : 0) : v > 19 ? 9 : 10; for (let i = -w; i < w; i++) B(9 + i, v, v % 5 === 4 && (i + 20) % 3 === 0 ? t.hr : t.hD); } for (let v = 8; v < long; v++) [0, 17].forEach(u => { B(u, v, t.hr); if (v % 4 < 2) B(u ? 18 : -1, v, t.hM); }); }
+      if (long) { for (let v = 6; v <= long; v++) { const w = st === 'bob' ? (v > 14 ? 9 : 10) : st === 'wolf' && v > 13 ? 9 - (v % 2) : RIPPLE[st] ? 10 + (Math.floor(v / 3) % 2) - (v > 19 ? 1 : 0) : v > 19 ? 9 : 10; for (let i = -w; i < w; i++) B(9 + i, v, v % 5 === 4 && (i + 20) % 3 === 0 ? t.hr : t.hD); } for (let v = 8; v < long; v++) [0, 17].forEach(u => { B(u, v, t.hr); if (v % 4 < 2) B(u ? 18 : -1, v, t.hM); }); if (st === 'locs') for (let v = 6; v <= long; v++) for (let u = -2; u < 20; u++) if (back.get(x0 + u, y0 + v)) B(u, v, (u + 30) % 3 === 2 ? INK : (v + u) % 4 === 0 ? t.hM : t.hr); }
       if (st === 'pony') { [[17, 3, 3], [18, 4, 4], [18, 5, 5], [19, 6, 4], [19, 7, 4], [19, 8, 4], [19, 9, 4], [19, 10, 4], [19, 11, 4], [19, 12, 3], [19, 13, 3], [19, 14, 2], [19, 15, 1]].forEach(([u, v, n]) => { for (let i = 0; i < n; i++) B(u + i, v, i === n - 1 ? t.hD : i === 1 && v % 3 ? t.hL : t.hr); }); B(17, 4, '#ff5a1f'); B(17, 5, '#ff5a1f'); }
       if (st === 'twin') { TAIL.forEach(([u, v, n]) => { for (let i = 0; i < n; i++) [u + i, 17 - u - i].forEach(k => B(k, v, i === n - 1 ? t.hD : i === 1 && v % 4 ? t.hL : t.hr)); }); [[17, 4], [17, 5], [0, 4], [0, 5]].forEach(p => B(p[0], p[1], TIE)); back.edge(); }
       if (st === 'afro') { back.rows(CX, y0 - 4, AFRO, t.hr); shineHair(back, t, x0, y0 - 4, hair, true); back.edge(); }
-      if (st === 'bun') { back.rows(CX, y0 - 5, [2, 3, 4, 4, 4, 4], t.hr); [[7, -4], [8, -4], [6, -3], [10, -3]].forEach(p => B(p[0], p[1], t.hL)); [[9, -2], [10, -2], [11, -2], [7, -1], [8, -1]].forEach(p => B(p[0], p[1], t.hD)); }
+      if (st === 'space' && !lid) { bunsAt(B, BUNS); back.edge(); }
+      if (topB === 'bun' && !lid) { back.rows(CX, y0 - 5, [2, 3, 4, 4, 4, 4], t.hr); [[7, -4], [8, -4], [6, -3], [10, -3]].forEach(p => B(p[0], p[1], t.hL)); [[9, -2], [10, -2], [11, -2], [7, -1], [8, -1]].forEach(p => B(p[0], p[1], t.hD)); }
       if (long || st === 'pony' || st === 'bun') back.edge();
       /* ears and face */
       if (!long) [0, 17].forEach(u => { g.box(x0 + u, y0 + 10, 1, 4, t.sk); P(u, 12, t.sD); if (a.earring) P(u, 14, '#f4f1e4'); });
@@ -121,18 +142,19 @@
       /* hair in front, with the shadow it throws */
       const f = FR[st]; f.forEach((n, u) => { if (u > 0 && u < 17 && st !== 'buzz') { const s = g.get(x0 + u, y0 + n + 1); if (s === t.sk) P(u, n + 1, t.sD); } });
       cap.forEach((w, v) => { for (let i = -w; i < w; i++) if (v <= f[9 + i]) P(9 + i, v, t.hr); });
-      (TUFT[st] || []).forEach(p => P(p[0], p[1], t.hr));
-      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && (u + v) % 2 === 0 && hash(u, v) > .5) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'swept' ? 'wave' : st === 'curly');
+      tuft.forEach(p => P(p[0], p[1], t.hr));
+      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && (u + v) % 2 === 0 && hash(u, v) > .5) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, SHADE[st]);
       if (st === 'side' || st === 'messy') [[4, 1], [4, 2], [5, 3]].forEach(p => P(p[0] + (st === 'messy' ? 5 : 0), p[1] + 1, t.hD));
       if (st === 'long' || st === 'wavy') [[8, 0], [8, 1], [8, 2], [8, 3]].forEach(p => P(p[0] - (st === 'wavy' ? 1 : 0), p[1], t.hD));
       if (st === 'crop') [[4, 0], [7, 0], [11, 0], [14, 1]].forEach(p => P(p[0], p[1], t.hL));
     } else if (view === 'side') {
-      const len = { long: 20, wavy: 19, bob: 15 }[st] || 0;
-      if (len) { for (let v = 6; v <= len; v++) for (let u = (st === 'wavy' ? Math.floor(v / 3) % 2 : 0) - 1; u < (v < 16 ? 11 : 8); u++) B(u, v, u % 4 === 2 && v % 5 < 3 ? t.hr : t.hD); for (let v = 8; v < len; v++) { B(0, v, t.hr); if (v % 4 < 2) B(1, v, t.hM); } }
+      const len = HANG[st] ? HANG[st][1] : 0;
+      if (len) { for (let v = 6; v <= len; v++) for (let u = (RIPPLE[st] ? Math.floor(v / 3) % 2 : 0) - 1; u < (v < 16 ? 11 : 8); u++) B(u, v, u % 4 === 2 && v % 5 < 3 ? t.hr : t.hD); for (let v = 8; v < len; v++) { B(0, v, t.hr); if (v % 4 < 2) B(1, v, t.hM); } if (st === 'locs') for (let v = 6; v <= len; v++) for (let u = -2; u < 12; u++) if (back.get(x0 + u, y0 + v)) B(u, v, (u + 30) % 3 === 2 ? INK : (v + u) % 4 === 0 ? t.hM : t.hr); }
       if (st === 'pony') { [[-3, 3, 4], [-4, 4, 5], [-5, 5, 5], [-5, 6, 5], [-6, 7, 5], [-6, 8, 5], [-6, 9, 4], [-6, 10, 4], [-6, 11, 4], [-6, 12, 3], [-5, 13, 2], [-5, 14, 1]].forEach(([u, v, n]) => { for (let i = 0; i < n; i++) B(u + i, v, i === 0 ? t.hD : i === 2 && v % 3 ? t.hL : t.hr); }); B(0, 4, '#ff5a1f'); B(0, 5, '#ff5a1f'); }
       if (st === 'afro') { back.rows(CX, y0 - 4, AFRO, t.hr); shineHair(back, t, x0, y0 - 4, hair, true); back.edge(); }
       if (st === 'twin') { TAIL.forEach(([u, v, n]) => { for (let i = 0; i < n; i++) B(15 - u - i + 1, v + 1, i === n - 1 ? t.hD : i === 1 && v % 4 ? t.hL : t.hr); }); B(0, 5, TIE); B(0, 6, TIE); back.edge(); }
-      if (st === 'bun') { for (let v = 0; v < 6; v++) { const n = [4, 6, 6, 6, 6, 4][v]; for (let i = 0; i < n; i++) B(-1 + i + (n === 4 ? 1 : 0), v - 5, (i + v) % 4 === 1 ? t.hL : t.hr); } }
+      if (st === 'space' && !lid) { bunsAt(B, [[6, -2]]); back.edge(); }
+      if (topB === 'bun' && !lid) { for (let v = 0; v < 6; v++) { const n = [4, 6, 6, 6, 6, 4][v]; for (let i = 0; i < n; i++) B(-1 + i + (n === 4 ? 1 : 0), v - 5, (i + v) % 4 === 1 ? t.hL : t.hr); } }
       if (len || st === 'pony' || st === 'bun') back.edge();
       /* profile: the face is on the right */
       for (let v = 4; v < 17; v++) { const r = v < 12 ? 16 : v < 14 ? 16 : v === 14 ? 16 : v === 15 ? 15 : 12, l = len || st === 'afro' ? (v < 14 ? 6 : 8) : v < 12 ? 2 : v < 14 ? 4 : v === 14 ? 7 : v === 15 ? 8 : 9; for (let u = l; u <= r; u++) P(u, v, v === 16 || u === l ? t.sD : t.sk); }
@@ -145,26 +167,28 @@
       if (o.talk) { P(15, 14, '#6d1d1f'); P(16, 14, '#6d1d1f'); P(15, 15, '#c9564c'); } else { P(15, 14, mood === 'happy' ? '#6d1d1f' : soft ? '#c0453f' : t.sDD); P(mood === 'sad' ? 14 : 16, mood === 'sad' ? 15 : 14, soft ? '#c0453f' : t.sDD); }
       if (a.glasses) { const G = '#1b1d26'; for (let u = 12; u <= 15; u++) { P(u, 9, G); P(u, 13, G); } for (let v = 10; v < 13; v++) { P(12, v, G); P(16, v, G); } P(8, 10, G); P(9, 10, G); P(10, 10, G); P(11, 10, G); }
       /* hair from the side: full at the back, short over the brow */
-      const low = { twin: 11, afro: 11, buzz: 9, crop: 10, short: 11, side: 11, swept: 11, messy: 12, curly: 12, bun: 10, pony: 9 }[st] || 14, fr = st === 'buzz' ? 5 : { crop: 6, afro: 6, bun: 6, long: 7, wavy: 7, bob: 9, pony: 8, side: 7, swept: 5 }[st] || 8;
+      const low = { twin: 11, afro: 11, buzz: 9, crop: 10, short: 11, side: 11, swept: 11, curtain: 13, quiff: 10, slick: 10, pixie: 11, braid: 12, space: 11, messy: 12, curly: 12, bun: 10, pony: 9 }[st] || 14, fr = st === 'buzz' ? 5 : { crop: 6, afro: 6, bun: 6, long: 7, wavy: 7, bob: 9, pony: 8, side: 7, swept: 5, curtain: 6, quiff: 5, slick: 4, wolf: 8, locs: 7, pixie: 7, hime: 9, glam: 7, braid: 7, half: 7 }[st] || 8;
       cap.forEach((w, v) => { for (let i = -w; i < w; i++) { const u = 9 + i; if (st === 'buzz' && u < 1) continue; const end = u < 7 ? low + (u < 2 ? -1 : 0) : u < 9 ? Math.max(fr, low - 1) : u < 11 ? fr + (st === 'buzz' ? 0 : 2) : u > 15 ? fr + (st === 'side' || st === 'messy' ? 1 : -1) : fr - (u % 3 === 0 && st !== 'bob' ? 1 : 0); if (v <= end) P(u, v, t.hr); } });
-      if (st === 'messy' || st === 'curly' || st === 'crop' || st === 'swept') (TUFT[st] || []).filter(p => p[1] < 7).forEach(p => P(p[0], p[1], t.hr));
+      if (['messy', 'curly', 'crop', 'swept', 'quiff', 'slick', 'wolf', 'locs', 'pixie', 'glam', 'curtain'].includes(st)) tuft.filter(p => p[1] < 7).forEach(p => P(p[0], p[1], t.hr));
       if (st === 'messy') { P(-1, 11, t.hr); P(0, 12, t.hr); }
       if (!len) { P(8, 11, t.sk); P(9, 11, t.sk); P(8, 12, t.sD); P(9, 12, t.sk); P(8, 13, t.sD); if (a.earring) P(8, 14, '#f4f1e4'); }
-      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .72) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'swept' ? 'wave' : st === 'curly');
+      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .72) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, SHADE[st]);
       for (let u = 11; u < 17; u++) { let v = 5; while (v < 11 && g.get(x0 + u, y0 + v) !== t.sk) v++; if (v < 10 && st !== 'buzz') P(u, v, t.sD); }
     } else {
       /* from behind */
-      const low = { long: 22, wavy: 21, bob: 16, twin: 13, afro: 12, messy: 14, curly: 14, short: 13, side: 13, swept: 13, crop: 12, buzz: 11, bun: 13, pony: 13 }[st];
+      const low = HANG[st] ? HANG[st][2] : { curtain: 14, quiff: 12, slick: 12, pixie: 14, braid: 13, space: 13, twin: 13, afro: 12, messy: 14, curly: 14, short: 13, side: 13, swept: 13, crop: 12, buzz: 11, bun: 13, pony: 13 }[st];
       if (!long) [0, 17].forEach(u => { g.box(x0 + u, y0 + 10, 1, 4, t.sk); P(u, 12, t.sD); });
       g.rows(CX, y0 + 9, [8, 8, 8, 8, 8, 7, 6, 4], t.sD);
-      for (let v = 0; v <= low; v++) { const w = v < 17 ? (long && v > 5 ? 10 : v > 11 && !long ? 9 - (v - 11) : cap[v]) : st === 'wavy' ? 9 + (Math.floor(v / 3) % 2) : v > 20 ? 8 : 9; for (let i = -w; i < w; i++) P(9 + i, v, t.hr); }
-      (TUFT[st] || []).forEach(p => P(p[0], p[1], t.hr));
+      for (let v = 0; v <= low; v++) { const w = v < 17 ? (long && v > 5 ? 10 : v > 11 && !long ? 9 - (v - 11) : cap[v]) : RIPPLE[st] ? 9 + (Math.floor(v / 3) % 2) : st === 'wolf' ? 7 - (v % 2) : v > 20 ? 8 : 9; for (let i = -w; i < w; i++) P(9 + i, v, t.hr); }
+      tuft.forEach(p => P(p[0], p[1], t.hr));
       if (st === 'messy') [[3, 15], [7, 15], [8, 15], [13, 15]].forEach(p => P(p[0], p[1], t.hr));
-      if (st === 'buzz') { for (let v = 0; v < 12; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .7) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'swept' ? 'wave' : st === 'curly');
+      if (st === 'buzz') { for (let v = 0; v < 12; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .7) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, SHADE[st]);
       if (long) for (let v = 8; v < low; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && (u * 7 + (v >> 2)) % 6 === 0) P(u, v, t.hD);
-      if (st === 'bun') { const b = new Grid(W, H).rows(CX, y0 - 4, [2, 4, 5, 5, 5, 5, 4], t.hr); [[6, -2], [7, -3], [8, -3], [11, -1]].forEach(p => b.set(x0 + p[0], y0 + p[1], t.hL)); [[9, 0], [10, 0], [11, 0], [7, 1], [8, 1]].forEach(p => b.set(x0 + p[0], y0 + p[1], t.hD)); g.edge(); g.over(b.edge()); }
+      if (topB === 'bun' && !lid) { const b = new Grid(W, H).rows(CX, y0 - 4, [2, 4, 5, 5, 5, 5, 4], t.hr); [[6, -2], [7, -3], [8, -3], [11, -1]].forEach(p => b.set(x0 + p[0], y0 + p[1], t.hL)); [[9, 0], [10, 0], [11, 0], [7, 1], [8, 1]].forEach(p => b.set(x0 + p[0], y0 + p[1], t.hD)); g.edge(); g.over(b.edge()); }
       if (st === 'pony') { const b = new Grid(W, H); b.rows(CX, y0 + 3, [2, 2], '#ff5a1f'); b.rows(CX, y0 + 5, [2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 2, 2, 1], t.hr); for (let v = 6; v < 19; v++) { b.set(x0 + 7, y0 + v, v % 4 ? t.hL : t.hr); b.set(x0 + 10, y0 + v, t.hD); } g.edge(); g.over(b.edge()); }
     }
+    if (view === 'back' && st === 'space' && !lid) { const b = new Grid(W, H); bunsAt((u, v, c) => b.set(x0 + u, y0 + v, c), BUNS); if (!g.edged) g.edge(); g.over(b.edge()); }
+    if (st === 'braid') { const b = new Grid(W, H); plait((u, v, c) => b.set(x0 + u, y0 + v, c), view === 'front' ? 15 : view === 'side' ? 3 : 7, view === 'back' ? 12 : 13, 9, t); if (!g.edged) g.edge(); if (view === 'front') back.edged = true; g.over(b.edge()); }
     if (view === 'back' && st === 'afro') { const b = new Grid(W, H).rows(CX, y0 - 4, AFRO, t.hr); shineHair(b, t, x0, y0 - 4, hair, true); g.edge(); g.over(b); }
     if (view === 'back' && st === 'twin') { const b = new Grid(W, H); TAIL.forEach(([u, v, n]) => { for (let i = 0; i < n; i++) [u + i - 1, 18 - u - i].forEach(k => b.set(x0 + k, y0 + v, i === n - 1 ? t.hD : i === 1 && v % 4 ? t.hL : t.hr)); }); [[16, 4], [16, 5], [1, 4], [1, 5]].forEach(p => b.set(x0 + p[0], y0 + p[1], TIE)); g.edge(); g.over(b.edge()); }
     if (a.hat) hatOn(g, a.hat, view, t, x0, y0, st);
@@ -274,11 +298,29 @@
     bun: [27, 25, 21, 18, 16, 15, 14, 14, 15, 15, 16, 16, 17, 16, 15, 14, 13, 12, 11, 12, 13, 14, 15, 16, 18, 21, 25, 27],
     pony: [26, 25, 21, 17, 14, 11, 10, 11, 13, 15, 16, 17, 18, 18, 19, 19, 19, 19, 19, 19, 19, 18, 18, 19, 21, 23, 26, 27],
     twin: [28, 27, 25, 22, 19, 19, 20, 20, 19, 20, 20, 18, 16, 15, 17, 20, 20, 19, 20, 20, 20, 19, 18, 20, 22, 25, 27, 28],
-    afro: [26, 25, 21, 18, 16, 15, 14, 15, 13, 14, 13, 12, 13, 12, 13, 12, 13, 14, 13, 14, 15, 14, 15, 16, 18, 21, 25, 26]
+    afro: [26, 25, 21, 18, 16, 15, 14, 15, 13, 14, 13, 12, 13, 12, 13, 12, 13, 14, 13, 14, 15, 14, 15, 16, 18, 21, 25, 26],
+    curtain: [29, 29, 28, 26, 23, 20, 18, 17, 16, 14, 12, 10, 8, 7, 7, 8, 10, 12, 14, 16, 17, 18, 20, 23, 26, 28, 29, 29],
+    quiff: [24, 22, 19, 16, 14, 13, 12, 11, 11, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 12, 12, 13, 13, 14, 16, 19, 22, 24],
+    slick: [23, 20, 17, 14, 12, 11, 10, 10, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 11, 12, 14, 17, 20, 23],
+    wolf: [33, 33, 31, 26, 23, 21, 22, 20, 21, 18, 20, 17, 15, 18, 20, 19, 21, 18, 20, 22, 20, 21, 22, 23, 26, 31, 33, 33],
+    locs: [31, 31, 29, 24, 23, 22, 19, 19, 18, 15, 15, 14, 11, 11, 11, 14, 15, 15, 18, 19, 19, 22, 23, 24, 28, 31, 31, 31],
+    pixie: [28, 28, 26, 23, 22, 22, 21, 20, 20, 19, 18, 17, 15, 14, 13, 12, 12, 13, 14, 15, 16, 17, 18, 20, 22, 25, 27, 28],
+    hime: [38, 38, 38, 31, 21, 21, 21, 21, 20, 21, 21, 21, 20, 21, 21, 21, 20, 21, 21, 21, 20, 21, 21, 21, 31, 38, 38, 38],
+    glam: [42, 42, 40, 34, 27, 22, 17, 13, 9, 8, 9, 11, 13, 15, 16, 17, 18, 19, 20, 20, 21, 22, 23, 26, 30, 36, 42, 42],
+    braid: [27, 26, 23, 20, 17, 15, 13, 12, 11, 10, 10, 11, 12, 13, 14, 15, 16, 17, 17, 18, 18, 18, 18, 19, 21, 23, 26, 27],
+    half: [41, 41, 38, 30, 23, 20, 18, 17, 15, 13, 11, 13, 15, 16, 17, 17, 17, 17, 17, 16, 16, 17, 18, 20, 23, 30, 40, 41],
+    space: [28, 27, 24, 21, 20, 20, 20, 20, 19, 20, 20, 20, 19, 18, 19, 20, 20, 20, 19, 20, 20, 20, 20, 20, 21, 24, 27, 28]
   };
   const PCAP = [5, 8, 10, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14, 14, 14, 14, 14];
   const PTUFT = {
     messy: [[[12, 8], [8, 7], [13, 13]], [[10, 14], [6, 15], [11, 19]], [[10, 20], [7, 23], [12, 25]], [[17, 4], [15, 1], [23, 4]], [[24, 4], [28, 0], [32, 6]], [[33, 6], [38, 5], [37, 12]], [[37, 12], [42, 14], [37, 18]], [[37, 19], [41, 22], [36, 25]]],
+    curtain: [[[13, 8], [17, 3], [23, 2], [24, 6], [25, 2], [31, 3], [35, 8]], [[10, 18], [7, 24], [9, 28], [13, 27]], [[37, 18], [41, 24], [39, 28], [34, 27]]],
+    quiff: [[[11, 12], [11, 8], [13, 4], [18, 1], [25, -1], [31, 0], [35, 3], [37, 7], [37, 12]]],
+    slick: [[[12, 10], [14, 3], [20, 0], [29, 0], [34, 3], [36, 10]]],
+    wolf: [[[12, 8], [9, 7], [13, 13]], [[10, 15], [6, 17], [11, 20]], [[17, 4], [16, 1], [23, 4]], [[24, 4], [29, 1], [32, 6]], [[34, 7], [38, 6], [37, 13]], [[37, 14], [42, 17], [37, 20]], [[10, 25], [5, 30], [12, 31]], [[37, 25], [42, 30], [35, 31]]],
+    locs: [[[14, 6], [19, 2], [29, 2], [34, 6]]],
+    pixie: [[[14, 6], [20, 2], [30, 1], [36, 7]], [[37, 16], [41, 20], [36, 25]], [[10, 20], [7, 24], [12, 27]]],
+    glam: [[[11, 10], [13, 4], [19, 1], [28, 1], [35, 5], [37, 11]]],
     swept: [[[12, 9], [14, 3], [20, 0], [27, -1], [33, 2], [37, 9]], [[10, 12], [7, 11], [9, 16]], [[10, 16], [6, 18], [11, 21]], [[10, 21], [8, 25], [13, 26]], [[36, 7], [41, 9], [38, 14]], [[37, 13], [42, 16], [37, 19]], [[37, 19], [41, 23], [35, 26]]],
     short: [[[16, 5], [19, 1], [26, 4]], [[25, 4], [30, 2], [34, 7]]],
     side: [[[14, 6], [19, 1], [30, 1], [36, 7], [38, 13], [34, 14]]],
@@ -330,24 +372,28 @@
   }
   function portrait(a, mood) {
     const g = new Grid(N, N), t = tones(a), st = PF[a.style] ? a.style : 'short', soft = isSoft(a), fit = outfit(a), P = (x, y, c) => g.set(x, y, c), S = (x, y, c) => { g.set(x, y, c); g.set(47 - x, y, c); };
-    const long = { long: 48, wavy: 45, bob: 39 }[st] || 0, curly = st === 'curly' || st === 'afro';
+    const long = HANG[st] ? HANG[st][3] : 0, lid = a.hat === 'cap' || a.hat === 'beanie', curly = st === 'curly' || st === 'afro';
     const layer = fn => { const l = new Grid(N, N); fn(l); g.over(l.edge()); return l; };
     /* strands run outwards from the crown; some catch the light and some fall into shade */
-    const crown = { messy: [25, 6], side: [16, 7], long: [22, 5], wavy: [20, 5], bun: [28, 5], pony: [16, 6] }[st] || [24, 5];
+    const crown = { messy: [25, 6], side: [16, 7], long: [22, 5], wavy: [20, 5], bun: [28, 5], pony: [16, 6], braid: [20, 5], glam: [18, 5], half: [20, 5], pixie: [27, 6], slick: [24, -6] }[st] || [24, 5];
     const strands = (l, base, from) => {
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         if (l.get(x, y) !== base) continue;
         const dx = x - crown[0], dy = (y - crown[1]) * .8 + 3, r = Math.hypot(dx, dy), an = Math.atan2(dx, dy) * 9, s = hash(Math.floor(an), from), b = hash(Math.floor(an), from + 3), low = !l.get(x, y + 1) || !l.get(x, y + 2);
         const lit = r > 6 + b * 3 && r < 11 + b * 5;
-        if (lit && s > .56) l.set(x, y, s > .8 ? t.hL : t.hM); else if (y > 24 && s > .74 && b > .4) l.set(x, y, t.hM); else if (s < .2 && r > 8 || low && s < .6) l.set(x, y, t.hD);
+        if (lit && s > .56) l.set(x, y, s > .8 ? t.hL : t.hM); else if (y > 24 && s > .74 && b > .4) l.set(x, y, t.hM); else if (s < .2 && r > 8 && Math.abs(dx) < dy * 1.5 || low && s < .6) l.set(x, y, t.hD);
       }
     };
+    /* twisted ropes, and long soft waves */
+    const ropes = l => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (l.get(x, y) === t.hr) { const m = x % 4, k = (y + (x >> 2) * 3) % 6; l.set(x, y, m === 3 ? t.hD : k === 0 && m < 2 ? t.hL : k === 1 && m === 1 ? t.hM : k === 4 && m > 0 ? t.hD : t.hr); } };
+    const curls = l => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { if (l.get(x, y) !== t.hr) continue; const w = y > 16 ? x + 2.2 * Math.sin(y * .42) : x + (y - 8) * .3 * (x < 19 ? 1 : -1), c = ((w * 1.05) % 6 + 6) % 6; if (c < 1) l.set(x, y, t.hD); else if (c > 2 && c < 3.1 && (y * 3 + x) % 17 < 11) l.set(x, y, y < 15 || y % 11 < 4 ? t.hL : t.hM); } };
     /* behind the head */
-    if (long) layer(l => { for (let y = 12; y < long; y++) { const w = st === 'bob' ? (y > 36 ? 14 : 16) : st === 'wavy' ? [15, 16, 17, 17, 16, 15][Math.floor(y / 1.6) % 6] : 15 + (y > 26 ? 1 : 0); for (let i = -w; i < w; i++) l.set(PC + i, y, t.hr); } strands(l, t.hr, 5); for (let y = 24; y < long; y++) for (let x = 13; x < 35; x++) if (l.get(x, y)) l.set(x, y, t.hD); });
+    if (long) layer(l => { for (let y = 12; y < long; y++) { const w = st === 'bob' ? (y > 36 ? 14 : 16) : st === 'glam' ? [17, 18, 19, 19, 18, 17, 16, 16][Math.floor(y / 1.8) % 8] : st === 'wolf' ? (y > 34 ? 13 - (y % 3) : 15) : st === 'wavy' ? [15, 16, 17, 17, 16, 15][Math.floor(y / 1.6) % 6] : 15 + (y > 26 ? 1 : 0); for (let i = -w; i < w; i++) l.set(PC + i, y, t.hr); } if (st === 'locs') ropes(l); else if (st === 'glam') curls(l); else strands(l, t.hr, 5); for (let y = 24; y < long; y++) for (let x = 13; x < 35; x++) if (l.get(x, y)) l.set(x, y, t.hD); });
     if (st === 'pony') layer(l => { l.poly([[34, 6], [41, 4], [46, 10], [46, 24], [43, 34], [39, 38], [40, 28], [38, 16], [34, 12]], t.hr); for (let y = 8; y < 34; y++) { l.get(42, y) && y % 7 && l.set(42, y, t.hL); l.get(40, y) && l.set(40, y, t.hD); l.get(44, y) && y % 5 && l.set(44, y, t.hM); } l.box(35, 7, 3, 4, '#ff5a1f'); });
     if (st === 'twin') [0, 1].forEach(m => layer(l => { const X = x => (m ? 47 - x : x), put = (x, y, c) => l.set(X(x), y, c); for (let y = 9; y < 41; y++) { const w = y < 13 ? 5 : y < 32 ? 8 : Math.max(1, 8 - (y - 31)), o = y < 13 ? 5 : y < 30 ? 2 : 3; for (let i = 0; i < w; i++) put(o + i, y, i === w - 1 ? t.hD : i === 2 && y % 9 < 6 ? t.hL : i === 4 && y % 7 < 4 ? t.hM : i === 5 && y % 6 < 3 ? t.hD : t.hr); } for (let y = 9; y < 13; y++) { put(9, y, TIE); put(10, y, '#c43d10'); } }));
     if (st === 'afro') layer(l => { l.rows(PC, 1, [9, 12, 14, 16, 17, 18, 19, 19, 20, 20, 21, 21, 21, 21, 21, 21, 21, 21, 20, 20, 20, 19, 19, 18, 17, 16, 14, 12], t.hr); for (let y = 2; y < 30; y++) for (let x = 2; x < 46; x++) { if (l.get(x, y) !== t.hr) continue; const m = (x + (Math.floor(y / 3) % 2) * 3) % 6, n = y % 3; if (n === 0 && m < 2) l.set(x, y, y < 12 ? t.hL : t.hM); else if (n === 2 && m > 2 && m < 5) l.set(x, y, t.hD); } });
-    if (st === 'bun') layer(l => { l.rows(PC, 0, [5, 6, 7, 7, 7, 6], t.hr); [[19, 1], [20, 1], [21, 1], [18, 2], [19, 2], [26, 2], [27, 2]].forEach(p => l.set(p[0], p[1], t.hL)); [[23, 3], [24, 3], [25, 3], [26, 4], [21, 4], [20, 3]].forEach(p => l.set(p[0], p[1], t.hD)); });
+    if (st === 'space' && !lid) [10, 37].forEach(cx => layer(l => { l.rows(cx, 0, [3, 5, 6, 6, 7, 7, 7, 6, 6, 5, 3], t.hr); for (let y = 0; y < 11; y++) for (let x = cx - 7; x < cx + 7; x++) { if (!l.get(x, y)) continue; const d = Math.hypot(x + .5 - cx, y - 5), a2 = Math.atan2(y - 5, x + .5 - cx), k = (d * 1.1 + a2 * .8 + 9) % 3; if (k < .8) l.set(x, y, t.hD); else if (k > 1.5 && k < 2.3 && y < 5 && x < cx + 2) l.set(x, y, t.hL); } }));
+    if ((st === 'bun' || st === 'half') && !lid) layer(l => { l.rows(PC, 0, [5, 6, 7, 7, 7, 6], t.hr); [[19, 1], [20, 1], [21, 1], [18, 2], [19, 2], [26, 2], [27, 2]].forEach(p => l.set(p[0], p[1], t.hL)); [[23, 3], [24, 3], [25, 3], [26, 4], [21, 4], [20, 3]].forEach(p => l.set(p[0], p[1], t.hD)); });
     /* shoulders and clothes */
     layer(l => {
       l.poly([[1, 49], [2, 44], [6, 41], [16, 38.5], [32, 38.5], [42, 41], [46, 44], [47, 49]], t.sh);
@@ -408,14 +454,18 @@
     /* hair in front, and its shadow on the forehead */
     const f = PF[st], front = new Grid(N, N);
     for (let i = 0; i < 28; i++) for (let y = 4; y <= f[i]; y++) { const w = y - 4 < PCAP.length ? PCAP[y - 4] : y > 30 && long ? 15 : 14; const u = i - 14; if (u >= -w && u < w && !(st === 'buzz' && (y < 6 || u < -12 || u > 11))) front.set(10 + i, y, t.hr); }
-    (PTUFT[st] || []).forEach(p => front.poly(p, t.hr)); if (st === 'curly') CURL.forEach(([x, y, r]) => front.rows(x, y - r + 1, r === 4 ? [2, 3, 4, 4, 4, 3, 2] : [2, 3, 3, 3, 2], t.hr));
+    (lid ? [] : PTUFT[st] || []).forEach(p => front.poly(p, t.hr)); if (st === 'curly') CURL.forEach(([x, y, r]) => front.rows(x, y - r + 1, r === 4 ? [2, 3, 4, 4, 4, 3, 2] : [2, 3, 3, 3, 2], t.hr));
     if (st !== 'buzz') for (let i = 3; i < 25; i++) for (let k = 1; k < 3; k++) { const x = 10 + i, y = f[i] + k; if ((g.get(x, y) === t.sk || g.get(x, y) === t.sL) && !(k === 2 && (x + y) % 2)) P(x, y, t.sD); }
     if (curly) { CURL.concat([[17, 12, 4], [24, 11, 4], [30, 13, 4], [21, 17, 3], [28, 18, 3], [15, 18, 3]]).forEach(([x, y, r]) => { front.get(x - 2, y - 2) && front.set(x - 2, y - 2, t.hL); front.get(x - 1, y - 2) && front.set(x - 1, y - 2, t.hL); front.get(x - 2, y - 1) && front.set(x - 2, y - 1, t.hM); [[x + r - 2, y + 1], [x + r - 3, y + 2], [x, y + 2], [x + r - 2, y]].forEach(p => front.get(p[0], p[1]) && front.set(p[0], p[1], t.hD)); }); }
     else if (st === 'buzz') { for (let y = 0; y < 24; y++) for (let x = 0; x < N; x++) if (front.get(x, y)) { const h = hash(x, y); if (h > .74) front.set(x, y, y < 11 ? t.hM : t.hD); else if (h < .1) front.set(x, y, t.hD); } }
-    else if (st === 'swept') { for (let y = 0; y < 30; y++) for (let x = 5; x < 43; x++) { if (front.get(x, y) !== t.hr) continue; const c = ((y + .5 * Math.abs(x - 28) + 2 * Math.sin(x * .42)) % 7 + 7) % 7, k = x % 9; if (c < 1) front.set(x, y, t.hM); else if (c < 2 && k < 7) front.set(x, y, y < 16 ? t.hL : t.hM); else if (c > 6 || c > 5 && k > 5) front.set(x, y, t.hD); else if (y > 21 && c > 3.6) front.set(x, y, t.hD); } }
+    else if (st === 'locs') ropes(front);
+    else if (st === 'glam') curls(front);
+    else if (st === 'slick') { for (let y = 0; y < 26; y++) for (let x = 8; x < 40; x++) { if (front.get(x, y) !== t.hr) continue; const e = Math.abs(x - 23.5), an = Math.atan2(x - 23.5, y + 9) * 17, m = ((Math.floor(an)) % 5 + 5) % 5; if (e > 10.5 && y > 9) front.set(x, y, (x + y) % 2 ? t.hD : t.hr); else if (m === 0) front.set(x, y, t.hD); else if (m === 2 && y < 8) front.set(x, y, y > 2 && y < 6 ? t.hL : t.hM); else if (m === 3 && y > 2 && y < 5) front.set(x, y, t.hM); } }
+    else if (st === 'swept' || st === 'quiff') { for (let y = 0; y < 30; y++) for (let x = 5; x < 43; x++) { if (front.get(x, y) !== t.hr) continue; const c = ((y + .5 * Math.abs(x - 28) + 2 * Math.sin(x * .42)) % 7 + 7) % 7, k = x % 9; if (c < 1) front.set(x, y, t.hM); else if (c < 2 && k < 7) front.set(x, y, y < 16 ? t.hL : t.hM); else if (c > 6 || c > 5 && k > 5) front.set(x, y, t.hD); else if (y > 21 && c > 3.6) front.set(x, y, t.hD); } }
     else strands(front, t.hr, 1);
     g.over(front.edge());
     if (st === 'long' || st === 'wavy') for (let y = 5; y < 9; y++) P(st === 'long' ? 22 : 20, y, t.hD);
+    if (st === 'braid') layer(l => { for (let y = 26; y < 48; y++) { const j = Math.floor((y - 26) / 4), k = (y - 26) % 4, s2 = j % 2, w = k === 3 ? 5 : 7; for (let i = 0; i < w; i++) l.set(33 + i + (k === 3 ? 1 : s2 ? 1 : 0), y, k === 3 ? t.hD : i === w - 1 ? t.hD : k < 2 && (s2 ? i === 4 || i === 3 : i === 1 || i === 2) ? t.hL : k === 2 && i > 2 ? t.hM : t.hr); } });
     if (a.hat) hatP(g, a.hat, t, st);
     return g;
   }
@@ -440,5 +490,5 @@
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const n = j * gw + i; if (!on[n] && (i && on[n - 1] || i < gw - 1 && on[n + 1] || j && on[n - gw] || j < gh - 1 && on[n + gw])) { d[n * 4] = 14; d[n * 4 + 1] = 11; d[n * 4 + 2] = 18; d[n * 4 + 3] = 255; } }
     q.putImageData(im, 0, 0); const b = tmp.bx; b.imageSmoothingEnabled = false; b.clearRect(0, 0, 384, 384); b.drawImage(tmp, 0, 0, gw, gh, 0, 0, gw * 4, gh * 4); c.drawImage(tmp.big, 0, 0, gw * 4, gh * 4, x, y, gw * PX, gh * PX);
   }
-  window.Faces = { svg: img, img, body, person, pixelate, STYLES, SOFT, OUTFITS, HATS, mix, _figure: figure, _portrait: portrait };
+  window.Faces = { isSoft, svg: img, img, body, person, pixelate, STYLES, SOFT, OUTFITS, HATS, mix, _figure: figure, _portrait: portrait };
 })();
