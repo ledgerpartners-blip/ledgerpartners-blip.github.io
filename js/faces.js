@@ -9,9 +9,9 @@
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const INK = '#0e0b12';
   const SOFT = ['bob', 'long', 'bun', 'pony', 'wavy', 'twin'];
-  const STYLES = ['messy', 'short', 'side', 'crop', 'curly', 'buzz', 'bob', 'long', 'wavy', 'bun', 'pony', 'twin', 'afro'];
-  const OUTFITS = ['shirt', 'suit', 'cardigan', 'hoodie', 'tee', 'overalls', 'dress', 'gown'], HATS = ['', 'crown', 'headphones', 'bow', 'flower', 'cap', 'beanie', 'cat', 'band'];
-  const GOLD = '#f4b83a', GOLDD = '#c67f1d', GEM = '#2f7fd6', WHITE = '#f8f3e8', TIE = '#ff5a1f';
+  const STYLES = ['messy', 'short', 'side', 'swept', 'crop', 'curly', 'buzz', 'bob', 'long', 'wavy', 'bun', 'pony', 'twin', 'afro'];
+  const OUTFITS = ['shirt', 'suit', 'vest', 'cardigan', 'hoodie', 'tee', 'overalls', 'dress', 'gown'], HATS = ['', 'crown', 'headphones', 'bow', 'flower', 'cap', 'beanie', 'cat', 'band'];
+  const GOLD = '#f4b83a', GOLDD = '#c67f1d', GEM = '#2f7fd6', WHITE = '#f8f3e8', TIE = '#ff5a1f', SKY = '#dce9f4', SKYD = '#a4bed4';
 
   /* ---------- a small grid of colours ---------- */
   class Grid {
@@ -37,8 +37,8 @@
 
   /* colours for one person */
   function tones(a) {
-    const hr = lum(full(a.hair)) < 24 ? mix(full(a.hair), '#5a5870', .17) : full(a.hair), sk = full(a.skin), sh = full(a.shirt), hl = lum(hr), sl = lum(sh), grey = hl > 120, n = parseInt(hr.slice(1), 16), warm = (n >> 16) >= ((n >> 8) & 255) && ((n >> 8) & 255) >= (n & 255), gl = grey && !(warm && (n >> 16) - (n & 255) > 50) ? '#ffffff' : warm ? '#ffc27a' : '#ffffff';
-    return { hr, hD: mix(hr, '#07050c', grey ? .3 : .45), hL: hl < 40 ? mix(hr, '#9aa0b8', .3) : mix(hr, grey ? '#ffffff' : gl, grey ? .5 : .38), hM: hl < 40 ? mix(hr, '#9aa0b8', .13) : mix(hr, grey ? '#ffffff' : gl, grey ? .22 : .16),
+    const hr = lum(full(a.hair)) < 24 ? mix(full(a.hair), '#5a5870', .17) : full(a.hair), sk = full(a.skin), sh = full(a.shirt), hl = lum(hr), sl = lum(sh), grey = hl > 120, n = parseInt(hr.slice(1), 16), warm = (n >> 16) >= ((n >> 8) & 255) && ((n >> 8) & 255) >= (n & 255), gl = grey && !(warm && (n >> 16) - (n & 255) > 50) ? '#ffffff' : warm ? (grey ? '#fff0bf' : '#ffc27a') : '#ffffff';
+    return { hr, hD: mix(hr, '#07050c', grey ? .3 : .45), hL: hl < 40 ? mix(hr, '#9aa0b8', .3) : mix(hr, gl, grey ? .5 : .38), hM: hl < 40 ? mix(hr, '#9aa0b8', .13) : mix(hr, gl, grey ? .22 : .16),
       sk, sD: mix(sk, '#a8482a', .34), sDD: mix(sk, '#6e2a1c', .55), sL: mix(sk, '#fff3dc', .4), blush: mix(sk, '#f0584f', .42),
       sh, cD: mix(sh, '#0a0812', sl < 50 ? .4 : .3), cL: sl < 50 ? mix(sh, '#b9bdd0', .16) : mix(sh, '#ffffff', .22), brow: grey ? mix(hr, warm ? '#4a2c18' : '#33343c', .6) : mix(hr, '#120b0c', .45), eye: a.eye || '#5a3420' };
   }
@@ -52,6 +52,7 @@
   const FR = {
     messy: [12, 11, 9, 10, 8, 7, 9, 8, 6, 5, 7, 9, 10, 8, 9, 10, 11, 12],
     short: [11, 10, 8, 8, 9, 8, 7, 8, 8, 7, 8, 9, 8, 8, 8, 8, 10, 11],
+    swept: [12, 10, 9, 7, 6, 6, 5, 5, 5, 4, 5, 4, 5, 6, 8, 10, 11, 12],
     side: [11, 9, 7, 6, 5, 6, 7, 7, 8, 8, 8, 9, 9, 9, 9, 9, 10, 11],
     crop: [10, 8, 7, 7, 6, 7, 6, 7, 6, 6, 7, 6, 7, 6, 7, 7, 8, 10],
     curly: [12, 10, 8, 9, 9, 7, 8, 9, 8, 8, 9, 8, 7, 9, 9, 8, 10, 12],
@@ -67,12 +68,15 @@
   const AFRO = [5, 8, 10, 11, 12, 12, 13, 13, 13, 13, 13, 13, 12, 12, 11, 9];
   const TAIL = [[17, 3, 3], [18, 4, 4], [18, 5, 5], [19, 6, 4], [19, 7, 5], [19, 8, 5], [19, 9, 5], [19, 10, 5], [19, 11, 5], [19, 12, 5], [19, 13, 4], [19, 14, 4], [20, 15, 3], [20, 16, 2]];
   const CAP = [4, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9];
-  const TUFT = { messy: [[2, 1], [1, 3], [0, 5], [-1, 8], [12, -1], [15, 1], [17, 3], [18, 6], [-1, 10], [18, 10], [6, -1]], short: [[4, 0], [13, 0]], side: [[13, 0], [14, 1], [15, 2]], crop: [[4, -1], [7, -1], [8, -1], [11, -1], [12, 0], [14, 0], [3, 1], [15, 1]], curly: [[3, 0], [4, 0], [1, 2], [0, 3], [-1, 5], [-1, 6], [-1, 9], [7, -1], [8, -1], [9, -1], [13, 0], [14, 0], [16, 2], [17, 3], [18, 5], [18, 6], [18, 9]] };
+  const TUFT = { swept: [[5, -1], [6, -1], [7, -1], [8, -1], [9, -1], [10, -1], [11, -1], [7, -2], [8, -2], [9, -2], [3, 0], [4, 0], [13, 0], [14, 0], [1, 2], [2, 1], [15, 1], [16, 2], [0, 3], [0, 4], [17, 3], [17, 4], [-1, 6], [-1, 7], [-2, 7], [18, 6], [18, 7], [18, 8], [-1, 9], [-1, 10], [18, 10]], messy: [[2, 1], [1, 3], [0, 5], [-1, 8], [12, -1], [15, 1], [17, 3], [18, 6], [-1, 10], [18, 10], [6, -1]], short: [[4, 0], [13, 0]], side: [[13, 0], [14, 1], [15, 2]], crop: [[4, -1], [7, -1], [8, -1], [11, -1], [12, 0], [14, 0], [3, 1], [15, 1]], curly: [[3, 0], [4, 0], [1, 2], [0, 3], [-1, 5], [-1, 6], [-1, 9], [7, -1], [8, -1], [9, -1], [13, 0], [14, 0], [16, 2], [17, 3], [18, 5], [18, 6], [18, 9]] };
+  /* soft waves brushed back from the brow */
+  function waveAt(u, v) { const c = ((v + .55 * Math.abs(u - 11) + 1.3 * Math.sin(u * .75)) % 4 + 4) % 4; return v < -1 ? '' : c < .9 ? ((u + v) % 6 < 4 && v < 9 ? 'hM' : '') : c < 1.5 && (u + v) % 6 < 2 && v < 7 ? 'hL' : c > 3.1 && v > 0 && (u + 2 * v) % 7 < 4 ? 'hD' : v > 8 && c > 2 ? 'hD' : ''; }
   /* the broken band of light across the hair, plus darker ends */
   function shineHair(g, t, x0, y0, own, curly) {
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       if (g.get(x, y) !== t.hr || !own(x, y)) continue;
       const u = x - x0, v = y - y0, k = Math.abs(u - 8.5), band = 3.4 + k * k * .035;
+      if (curly === 'wave') { const m = waveAt(u, v); if (m) g.set(x, y, t[m]); continue; }
       if (curly) { const m = (u + (v >> 1)) % 4; if (m === 0 && v % 2 === 0 && v < 9) g.set(x, y, v < 5 ? t.hL : t.hM); else if (m === 2 && v % 2) g.set(x, y, t.hD); continue; }
       if (v >= band && v < band + 1 && k < 7.4) g.set(x, y, (u + 1) % 4 === 0 ? t.hM : t.hL);
       else if (v >= band + 1 && v < band + 2 && k < 7 && u % 3 === 1) g.set(x, y, t.hL);
@@ -118,7 +122,7 @@
       const f = FR[st]; f.forEach((n, u) => { if (u > 0 && u < 17 && st !== 'buzz') { const s = g.get(x0 + u, y0 + n + 1); if (s === t.sk) P(u, n + 1, t.sD); } });
       cap.forEach((w, v) => { for (let i = -w; i < w; i++) if (v <= f[9 + i]) P(9 + i, v, t.hr); });
       (TUFT[st] || []).forEach(p => P(p[0], p[1], t.hr));
-      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && (u + v) % 2 === 0 && hash(u, v) > .5) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'curly');
+      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && (u + v) % 2 === 0 && hash(u, v) > .5) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'swept' ? 'wave' : st === 'curly');
       if (st === 'side' || st === 'messy') [[4, 1], [4, 2], [5, 3]].forEach(p => P(p[0] + (st === 'messy' ? 5 : 0), p[1] + 1, t.hD));
       if (st === 'long' || st === 'wavy') [[8, 0], [8, 1], [8, 2], [8, 3]].forEach(p => P(p[0] - (st === 'wavy' ? 1 : 0), p[1], t.hD));
       if (st === 'crop') [[4, 0], [7, 0], [11, 0], [14, 1]].forEach(p => P(p[0], p[1], t.hL));
@@ -141,22 +145,22 @@
       if (o.talk) { P(15, 14, '#6d1d1f'); P(16, 14, '#6d1d1f'); P(15, 15, '#c9564c'); } else { P(15, 14, mood === 'happy' ? '#6d1d1f' : soft ? '#c0453f' : t.sDD); P(mood === 'sad' ? 14 : 16, mood === 'sad' ? 15 : 14, soft ? '#c0453f' : t.sDD); }
       if (a.glasses) { const G = '#1b1d26'; for (let u = 12; u <= 15; u++) { P(u, 9, G); P(u, 13, G); } for (let v = 10; v < 13; v++) { P(12, v, G); P(16, v, G); } P(8, 10, G); P(9, 10, G); P(10, 10, G); P(11, 10, G); }
       /* hair from the side: full at the back, short over the brow */
-      const low = { twin: 11, afro: 11, buzz: 9, crop: 10, short: 11, side: 11, messy: 12, curly: 12, bun: 10, pony: 9 }[st] || 14, fr = st === 'buzz' ? 5 : { crop: 6, afro: 6, bun: 6, long: 7, wavy: 7, bob: 9, pony: 8, side: 7 }[st] || 8;
+      const low = { twin: 11, afro: 11, buzz: 9, crop: 10, short: 11, side: 11, swept: 11, messy: 12, curly: 12, bun: 10, pony: 9 }[st] || 14, fr = st === 'buzz' ? 5 : { crop: 6, afro: 6, bun: 6, long: 7, wavy: 7, bob: 9, pony: 8, side: 7, swept: 5 }[st] || 8;
       cap.forEach((w, v) => { for (let i = -w; i < w; i++) { const u = 9 + i; if (st === 'buzz' && u < 1) continue; const end = u < 7 ? low + (u < 2 ? -1 : 0) : u < 9 ? Math.max(fr, low - 1) : u < 11 ? fr + (st === 'buzz' ? 0 : 2) : u > 15 ? fr + (st === 'side' || st === 'messy' ? 1 : -1) : fr - (u % 3 === 0 && st !== 'bob' ? 1 : 0); if (v <= end) P(u, v, t.hr); } });
-      if (st === 'messy' || st === 'curly' || st === 'crop') (TUFT[st] || []).filter(p => p[1] < 7).forEach(p => P(p[0], p[1], t.hr));
+      if (st === 'messy' || st === 'curly' || st === 'crop' || st === 'swept') (TUFT[st] || []).filter(p => p[1] < 7).forEach(p => P(p[0], p[1], t.hr));
       if (st === 'messy') { P(-1, 11, t.hr); P(0, 12, t.hr); }
       if (!len) { P(8, 11, t.sk); P(9, 11, t.sk); P(8, 12, t.sD); P(9, 12, t.sk); P(8, 13, t.sD); if (a.earring) P(8, 14, '#f4f1e4'); }
-      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .72) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'curly');
+      if (st === 'buzz') { for (let v = 0; v < 9; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .72) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'swept' ? 'wave' : st === 'curly');
       for (let u = 11; u < 17; u++) { let v = 5; while (v < 11 && g.get(x0 + u, y0 + v) !== t.sk) v++; if (v < 10 && st !== 'buzz') P(u, v, t.sD); }
     } else {
       /* from behind */
-      const low = { long: 22, wavy: 21, bob: 16, twin: 13, afro: 12, messy: 14, curly: 14, short: 13, side: 13, crop: 12, buzz: 11, bun: 13, pony: 13 }[st];
+      const low = { long: 22, wavy: 21, bob: 16, twin: 13, afro: 12, messy: 14, curly: 14, short: 13, side: 13, swept: 13, crop: 12, buzz: 11, bun: 13, pony: 13 }[st];
       if (!long) [0, 17].forEach(u => { g.box(x0 + u, y0 + 10, 1, 4, t.sk); P(u, 12, t.sD); });
       g.rows(CX, y0 + 9, [8, 8, 8, 8, 8, 7, 6, 4], t.sD);
       for (let v = 0; v <= low; v++) { const w = v < 17 ? (long && v > 5 ? 10 : v > 11 && !long ? 9 - (v - 11) : cap[v]) : st === 'wavy' ? 9 + (Math.floor(v / 3) % 2) : v > 20 ? 8 : 9; for (let i = -w; i < w; i++) P(9 + i, v, t.hr); }
       (TUFT[st] || []).forEach(p => P(p[0], p[1], t.hr));
       if (st === 'messy') [[3, 15], [7, 15], [8, 15], [13, 15]].forEach(p => P(p[0], p[1], t.hr));
-      if (st === 'buzz') { for (let v = 0; v < 12; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .7) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'curly');
+      if (st === 'buzz') { for (let v = 0; v < 12; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && hash(u, v) > .7) P(u, v, v < 4 ? t.hM : t.hD); } else shineHair(g, t, x0, y0, hair, st === 'swept' ? 'wave' : st === 'curly');
       if (long) for (let v = 8; v < low; v++) for (let u = 0; u < 18; u++) if (g.get(x0 + u, y0 + v) === t.hr && (u * 7 + (v >> 2)) % 6 === 0) P(u, v, t.hD);
       if (st === 'bun') { const b = new Grid(W, H).rows(CX, y0 - 4, [2, 4, 5, 5, 5, 5, 4], t.hr); [[6, -2], [7, -3], [8, -3], [11, -1]].forEach(p => b.set(x0 + p[0], y0 + p[1], t.hL)); [[9, 0], [10, 0], [11, 0], [7, 1], [8, 1]].forEach(p => b.set(x0 + p[0], y0 + p[1], t.hD)); g.edge(); g.over(b.edge()); }
       if (st === 'pony') { const b = new Grid(W, H); b.rows(CX, y0 + 3, [2, 2], '#ff5a1f'); b.rows(CX, y0 + 5, [2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 2, 2, 1], t.hr); for (let v = 6; v < 19; v++) { b.set(x0 + 7, y0 + v, v % 4 ? t.hL : t.hr); b.set(x0 + 10, y0 + v, t.hD); } g.edge(); g.over(b.edge()); }
@@ -191,7 +195,7 @@
 
   /* A whole figure. q holds whole numbers only: hand places, steps and head offsets, all in squares. */
   function figure(a, q) {
-    const g = new Grid(W, H), t = tones(a), side = q.side, up = q.up, soft = isSoft(a), fit = outfit(a), tr = fit === 'dress' ? t.sk : fit === 'overalls' ? t.sh : a.trousers || (fit === 'tee' ? '#3f5f8a' : lum(t.sh) < 62 ? '#4b5060' : '#2c3040'), trD = mix(tr, '#07050c', .35), sport = fit === 'tee' || fit === 'hoodie' || fit === 'overalls', shoe = sport ? '#e9e4d8' : fit === 'dress' ? '#a83244' : '#241a18', shoeL = sport ? TIE : fit === 'dress' ? '#e2778a' : '#6a4a3a', bare = fit === 'tee' || fit === 'gown' || fit === 'overalls', slv = fit === 'overalls' ? WHITE : t.sh;
+    const g = new Grid(W, H), t = tones(a), side = q.side, up = q.up, soft = isSoft(a), fit = outfit(a), tr = fit === 'dress' ? t.sk : fit === 'overalls' ? t.sh : a.trousers || (fit === 'vest' ? t.sh : fit === 'tee' ? '#3f5f8a' : lum(t.sh) < 62 ? '#4b5060' : '#2c3040'), trD = mix(tr, '#07050c', .35), sport = fit === 'tee' || fit === 'hoodie' || fit === 'overalls', shoe = sport ? '#e9e4d8' : fit === 'dress' ? '#a83244' : fit === 'vest' ? '#5e3a22' : '#241a18', shoeL = sport ? TIE : fit === 'dress' ? '#e2778a' : fit === 'vest' ? '#8d5c38' : '#6a4a3a', bare = fit === 'tee' || fit === 'gown' || fit === 'overalls', slv = fit === 'overalls' ? WHITE : t.sh;
     const drop = q.sit ? 3 : 0, hip = 39 + drop, top = 30 + drop + q.bob, layer = fn => { const l = new Grid(W, H); fn(l); g.over(l.edge()); };
     const hd = headOf(a, up ? 'back' : side ? 'side' : 'front', q), hx = q.hx, hy = drop + q.bob + q.hy;
     const flipH = l => (side < 0 ? l.flip() : l);
@@ -219,6 +223,7 @@
       else if (fit === 'gown') { l.box(CX - 4, top, 8, 1, up ? t.sD : t.sk); if (!up) { l.box(f - 2, top + 1, 4, 1, t.sk); l.set(f - 3, top + 1, GOLD); l.set(f + 2, top + 1, GOLD); l.box(f - 2, top + 2, 4, 1, GOLD); l.box(f - 1, top + 2, 2, 2, GEM); l.set(f - 1, top + 2, '#8fc6ff'); l.box(f - 1, top + 4, 2, 1, GOLDD); } else l.box(CX - 4, top + 1, 8, 1, GOLD); }
       else if (fit === 'cardigan' && !up) { l.box(f - 2, top, 4, h - 1, WHITE); l.box(f - 1, top, 2, 1, t.sk); l.box(f - 2, top + 2, 1, h - 3, t.cL); l.box(f + 1, top + 2, 1, h - 3, t.cL); [top + 3, top + 5].forEach(y => l.set(f + 1, y, GOLD)); }
       else if (fit === 'dress' && !up) { l.box(f - 3, top, 6, 1, WHITE); l.box(f - 1, top, 2, 1, t.sk); l.set(f - 3, top + 1, WHITE); l.set(f - 2, top + 1, WHITE); l.set(f + 1, top + 1, WHITE); l.set(f + 2, top + 1, WHITE); l.box(f - 1, top + 1, 2, 1, TIE); l.set(f - 1, top + 3, t.cL); l.set(f - 1, top + 5, t.cL); }
+      else if (fit === 'vest' && !up) { const vs = mix(t.sh, t.cL, .55); l.box(f - 3, top, 6, 2, SKY); l.box(f - 1, top, 2, 2, t.sk); l.set(f, top + 1, t.sD); l.box(f - 2, top + 2, 4, 1, SKY); l.box(f - 1, top + 3, 2, 1, SKYD); l.set(f - 3, top + 1, SKYD); l.set(f + 2, top + 1, SKYD); l.box(f - 2, top + 4, 4, h - 5, vs); l.set(f - 2, top + 3, vs); l.set(f + 1, top + 3, vs); [f - 3, f + 2].forEach(x => l.box(x, top + 2, 1, h - 3, INK)); l.set(f, top + 5, '#c9ced9'); l.set(f, top + 7, '#c9ced9'); }
       else if (up) { l.box(CX - 3, top, 6, 1, fit === 'hoodie' ? t.cL : '#f6f1e6'); if (fit === 'hoodie') { l.rows(CX, top, [4, 4, 3, 2], t.cD); l.rows(CX, top, [3, 3, 2], t.cL); } else l.box(CX, top + 3, 1, h - 5, t.cD); }
       else if (fit === 'hoodie') { l.box(f - 3, top, 6, 1, t.cL); l.box(f - 2, top, 4, 1, t.sD); l.set(f - 2, top + 1, '#e9e6dd'); l.set(f + 1, top + 1, '#e9e6dd'); l.set(f - 2, top + 2, '#e9e6dd'); l.set(f + 1, top + 2, '#e9e6dd'); l.set(f + 1, top + 3, '#e9e6dd'); if (!side) { l.box(CX - 3, top + 5, 6, 1, t.cD); l.box(CX - 3, top + 6, 1, 1, t.cD); l.box(CX + 2, top + 6, 1, 1, t.cD); } }
       else {
@@ -258,6 +263,7 @@
   const PF = {
     messy: [27, 27, 26, 24, 22, 23, 21, 22, 20, 21, 22, 19, 16, 13, 11, 10, 11, 13, 15, 17, 19, 20, 19, 21, 23, 25, 27, 28],
     short: [25, 24, 22, 20, 18, 17, 18, 19, 17, 16, 17, 18, 16, 15, 16, 17, 18, 16, 17, 18, 17, 16, 17, 18, 20, 22, 24, 25],
+    swept: [27, 26, 24, 21, 18, 16, 14, 13, 13, 12, 12, 11, 12, 11, 11, 10, 11, 12, 13, 15, 16, 18, 20, 22, 23, 25, 26, 27],
     side: [25, 24, 21, 18, 15, 13, 11, 10, 11, 13, 14, 15, 16, 16, 17, 17, 18, 18, 18, 19, 19, 19, 19, 20, 21, 22, 24, 25],
     crop: [23, 21, 19, 17, 15, 14, 15, 13, 14, 15, 13, 14, 12, 14, 13, 15, 13, 14, 15, 13, 14, 15, 14, 15, 17, 19, 21, 23],
     curly: [28, 27, 24, 21, 19, 20, 20, 18, 16, 18, 19, 18, 16, 15, 17, 19, 18, 16, 17, 19, 20, 18, 17, 19, 21, 24, 27, 28],
@@ -273,6 +279,7 @@
   const PCAP = [5, 8, 10, 11, 12, 12, 13, 13, 13, 14, 14, 14, 14, 14, 14, 14, 14];
   const PTUFT = {
     messy: [[[12, 8], [8, 7], [13, 13]], [[10, 14], [6, 15], [11, 19]], [[10, 20], [7, 23], [12, 25]], [[17, 4], [15, 1], [23, 4]], [[24, 4], [28, 0], [32, 6]], [[33, 6], [38, 5], [37, 12]], [[37, 12], [42, 14], [37, 18]], [[37, 19], [41, 22], [36, 25]]],
+    swept: [[[12, 9], [14, 3], [20, 0], [27, -1], [33, 2], [37, 9]], [[10, 12], [7, 11], [9, 16]], [[10, 16], [6, 18], [11, 21]], [[10, 21], [8, 25], [13, 26]], [[36, 7], [41, 9], [38, 14]], [[37, 13], [42, 16], [37, 19]], [[37, 19], [41, 23], [35, 26]]],
     short: [[[16, 5], [19, 1], [26, 4]], [[25, 4], [30, 2], [34, 7]]],
     side: [[[14, 6], [19, 1], [30, 1], [36, 7], [38, 13], [34, 14]]],
     crop: [[[12, 9], [11, 4], [16, 6]], [[15, 6], [16, 1], [21, 5]], [[20, 5], [22, 0], [26, 5]], [[25, 5], [28, 0], [31, 6]], [[30, 6], [35, 3], [35, 10]]],
@@ -282,7 +289,12 @@
   /* clothes other than the shirt, suit and hoodie */
   function portraitWear(g, layer, fit, t, soft, C) {
     const P = (x, y, c) => g.set(x, y, c), body = (x, y) => { const c = g.get(x, y); return c === t.sh || c === t.cD || c === t.cL; };
-    if (fit === 'tee') {
+    if (fit === 'vest') {
+      layer(l => { l.poly([[19, 38], [29, 38], [25, 46], [23, 46]], t.sk); for (let y = 39; y < 42; y++) l.set(27 - (y - 39), y, t.sD); });
+      layer(l => { l.poly([[17, 38], [20, 37.5], [24, 46], [22, 48], [15, 43]], SKY); l.set(18, 43, SKYD); l.set(19, 44, SKYD); l.set(20, 45, SKYD); }); layer(l => { l.poly([[31, 38], [28, 37.5], [24, 46], [26, 48], [33, 43]], SKY); l.set(29, 43, SKYD); l.set(28, 44, SKYD); l.set(27, 45, SKYD); });
+      const vs = mix(t.sh, t.cL, .55); layer(l => l.poly([[16, 43], [21, 47], [24, 47], [27, 47], [32, 43], [33, 49], [15, 49]], vs)); P(24, 48, INK);
+      layer(l => l.poly([[13, 39], [16, 39], [18, 49], [11, 49], [11, 44]], t.cL)); layer(l => l.poly([[35, 39], [32, 39], [30, 49], [37, 49], [37, 44]], t.sh));
+    } else if (fit === 'tee') {
       for (let y = 40; y < 48; y++) for (let x = 2; x < 46; x++) if (body(x, y) && (y - 40) % 4 > 1) P(x, y, x > 37 ? '#cfc8ba' : WHITE);
       layer(l => { l.rows(C, 38, [7, 7, 7, 6, 5], t.sh); l.rows(C, 38, [5, 5, 5, 4], t.sk); }); for (let x = 20; x < 28; x++) P(x, 38, t.sD);
     } else if (fit === 'cardigan') {
@@ -400,6 +412,7 @@
     if (st !== 'buzz') for (let i = 3; i < 25; i++) for (let k = 1; k < 3; k++) { const x = 10 + i, y = f[i] + k; if ((g.get(x, y) === t.sk || g.get(x, y) === t.sL) && !(k === 2 && (x + y) % 2)) P(x, y, t.sD); }
     if (curly) { CURL.concat([[17, 12, 4], [24, 11, 4], [30, 13, 4], [21, 17, 3], [28, 18, 3], [15, 18, 3]]).forEach(([x, y, r]) => { front.get(x - 2, y - 2) && front.set(x - 2, y - 2, t.hL); front.get(x - 1, y - 2) && front.set(x - 1, y - 2, t.hL); front.get(x - 2, y - 1) && front.set(x - 2, y - 1, t.hM); [[x + r - 2, y + 1], [x + r - 3, y + 2], [x, y + 2], [x + r - 2, y]].forEach(p => front.get(p[0], p[1]) && front.set(p[0], p[1], t.hD)); }); }
     else if (st === 'buzz') { for (let y = 0; y < 24; y++) for (let x = 0; x < N; x++) if (front.get(x, y)) { const h = hash(x, y); if (h > .74) front.set(x, y, y < 11 ? t.hM : t.hD); else if (h < .1) front.set(x, y, t.hD); } }
+    else if (st === 'swept') { for (let y = 0; y < 30; y++) for (let x = 5; x < 43; x++) { if (front.get(x, y) !== t.hr) continue; const c = ((y + .5 * Math.abs(x - 28) + 2 * Math.sin(x * .42)) % 7 + 7) % 7, k = x % 9; if (c < 1) front.set(x, y, t.hM); else if (c < 2 && k < 7) front.set(x, y, y < 16 ? t.hL : t.hM); else if (c > 6 || c > 5 && k > 5) front.set(x, y, t.hD); else if (y > 21 && c > 3.6) front.set(x, y, t.hD); } }
     else strands(front, t.hr, 1);
     g.over(front.edge());
     if (st === 'long' || st === 'wavy') for (let y = 5; y < 9; y++) P(st === 'long' ? 22 : 20, y, t.hD);
