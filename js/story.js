@@ -6,17 +6,17 @@
   /* ---------- People ----------
      avatar: skin, hair colour, hair style (short | bob | long | bun | buzz | side), shirt, glasses, beard */
   G.people = {
-    mai: { name: 'Mai Tran', role: ['Audit Manager', 'Quản lý kiểm toán'], av: { skin: '#e9b48f', hair: '#1f1713', style: 'bob', shirt: '#2d3e50', glasses: 1, earring: 1 } },
-    david: { name: 'David Nguyen', role: ['Audit Senior', 'Trưởng nhóm kiểm toán'], av: { skin: '#d9a07a', hair: '#15100d', style: 'side', shirt: '#3c6e8f' } },
-    linh: { name: 'Linh Pham', role: ['Audit Associate', 'Trợ lý kiểm toán'], av: { skin: '#f0c6a4', hair: '#3a2418', style: 'long', shirt: '#b5485f' } },
-    hale: { name: 'Richard Hale', role: ['Engagement Partner', 'Partner phụ trách'], av: { skin: '#f2cfb4', hair: '#a6a9ad', style: 'short', shirt: '#23272e', beard: 1, age: 1, eye: '#4d6f8c' } },
-    ha: { name: 'Ha Nguyen', role: ['Chief Accountant, Sunrise Furniture', 'Kế toán trưởng, Sunrise Furniture'], av: { skin: '#eab995', hair: '#2a1a12', style: 'bun', shirt: '#c98a2f', earring: 1 } },
+    mai: { name: 'Mai Tran', role: ['Audit Manager', 'Quản lý kiểm toán'], av: { skin: '#e9b48f', hair: '#1f1713', style: 'bob', shirt: '#2d3e50', outfit: 'suit', glasses: 1, earring: 1 } },
+    david: { name: 'David Nguyen', role: ['Audit Senior', 'Trưởng nhóm kiểm toán'], av: { skin: '#d9a07a', hair: '#15100d', style: 'messy', shirt: '#3c6e8f', outfit: 'shirt' } },
+    linh: { name: 'Linh Pham', role: ['Audit Associate', 'Trợ lý kiểm toán'], av: { skin: '#f0c6a4', hair: '#7a3b1e', style: 'pony', shirt: '#e7a5b8', outfit: 'dress', hat: 'bow' } },
+    hale: { name: 'Richard Hale', role: ['Engagement Partner', 'Partner phụ trách'], av: { skin: '#f2cfb4', hair: '#a6a9ad', style: 'short', shirt: '#23272e', outfit: 'suit', beard: 1, age: 1, eye: '#4d6f8c' } },
+    ha: { name: 'Ha Nguyen', role: ['Chief Accountant, Sunrise Furniture', 'Kế toán trưởng, Sunrise Furniture'], av: { skin: '#eab995', hair: '#2a1a12', style: 'bun', shirt: '#c98a2f', outfit: 'cardigan', earring: 1 } },
     tuan: { name: 'Tuan Le', role: ['CFO, Daybreak Steel', 'Giám đốc tài chính, Daybreak Steel'], av: { skin: '#d49c74', hair: '#1c1714', style: 'buzz', shirt: '#4c6a85', glasses: 1 } },
-    anna: { name: 'Anna Vo', role: ['Finance Director, Southern Star', 'Giám đốc tài chính, Southern Star'], av: { skin: '#e7b38e', hair: '#4a2a1a', style: 'wavy', shirt: '#2f7f73' } },
-    khoa: { name: 'Khoa Dang', role: ['CFO, Red River Holdings', 'Giám đốc tài chính, Red River'], av: { skin: '#d9a582', hair: '#111111', style: 'crop', shirt: '#8c2f2f' } },
-    son: { name: 'Son Ly', role: ['CEO, Thu River Retail', 'Tổng giám đốc, Thu River Retail'], av: { skin: '#cf9671', hair: '#2b2b2b', style: 'side', shirt: '#5a4f8c', beard: 1, age: 1 } },
-    vic: { name: 'Victoria Lam', role: ['Group FD, Dragon Group', 'Giám đốc tài chính tập đoàn, Dragon'], av: { skin: '#f3cdb0', hair: '#24160f', style: 'bob', shirt: '#1d5c4a', earring: 1 } },
-    friend: { name: 'Quan', role: ['Your university friend', 'Bạn đại học của bạn'], av: { skin: '#e2ab86', hair: '#2a1d14', style: 'curly', shirt: '#e0a400' } }
+    anna: { name: 'Anna Vo', role: ['Finance Director, Southern Star', 'Giám đốc tài chính, Southern Star'], av: { skin: '#e7b38e', hair: '#4a2a1a', style: 'wavy', shirt: '#2f7f73', outfit: 'dress', earring: 1 } },
+    khoa: { name: 'Khoa Dang', role: ['CFO, Red River Holdings', 'Giám đốc tài chính, Red River'], av: { skin: '#d9a582', hair: '#111111', style: 'crop', shirt: '#8c2f2f', outfit: 'shirt' } },
+    son: { name: 'Son Ly', role: ['CEO, Thu River Retail', 'Tổng giám đốc, Thu River Retail'], av: { skin: '#cf9671', hair: '#2b2b2b', style: 'side', shirt: '#5a4f8c', outfit: 'cardigan', beard: 1, age: 1 } },
+    vic: { name: 'Victoria Lam', role: ['Group FD, Dragon Group', 'Giám đốc tài chính tập đoàn, Dragon'], av: { skin: '#f3cdb0', hair: '#24160f', style: 'long', shirt: '#8d93a1', outfit: 'gown', hat: 'flower', earring: 1 } },
+    friend: { name: 'Quan', role: ['Your university friend', 'Bạn đại học của bạn'], av: { skin: '#e2ab86', hair: '#2a1d14', style: 'curly', shirt: '#e0a400', outfit: 'hoodie', hat: 'headphones' } }
   };
 
   /* ---------- Clients (engagements) ---------- */

@@ -16,7 +16,7 @@
 
   /* ============ Save data ============ */
   const DEF = () => ({
-    v: 1, name: '', av: { skin: '#e9b48f', hair: '#1f1713', style: 'short', shirt: '#ff4f00' }, lang: 'both', sound: true, onboarded: false,
+    v: 1, name: '', av: { skin: '#f3cdb0', hair: '#1f1713', style: 'messy', shirt: '#1c1c22', outfit: 'hoodie', earring: true }, lang: 'both', sound: true, onboarded: false,
     xp: 0, cash: 150, day: 1, clock: 0, active: null, eng: {}, inbox: [], chat: [], seq: 1,
     items: { hint: 2, senior: 2 }, review: {}, ts: {}, ach: {}, cardsSeen: {}, endings: {}, lq: null, exam: null, longBest: {}, extra: [], papers: [],
     office: { own: [], place: {}, theme: {} },
@@ -895,7 +895,7 @@
       if (ok) { M.right++; Impact.right(e); } else r = takeHit(c, e, M.inst, resp, { rawId: q.id });
       $('#fb').innerHTML = reviewerReply(M.inst, ok, 'mai') + (r ? impactHTML(c, e, r, { meeting: true }) : ''); save();
       document.querySelector('.tools').innerHTML = `<button class="btn" id="nextBtn" data-a="meetNext">${M.i < 4 ? tt('Next question', 'Câu tiếp theo') : tt('Close the meeting', 'Kết thúc cuộc họp')} →</button>`;
-      const st = document.querySelector('.seat.talk svg'); if (st) st.outerHTML = avatar(avOf(speaker), window.innerWidth < 640 ? 58 : 84, ok ? '' : 'sad');
+      const st = document.querySelector('.seat.talk .av'); if (st) st.outerHTML = avatar(avOf(speaker), window.innerWidth < 640 ? 58 : 84, ok ? '' : 'sad');
     });
     holdWork((M.sheets || (M.sheets = {}))[M.i] || (M.sheets[M.i] = {}), `<div class="cbe-sec">${tt('Board pack', 'Tài liệu họp')}</div><h3>${t(M.case.title)}</h3><div>${t(M.case.scenario)}</div>`);
   };
@@ -1364,13 +1364,34 @@
   };
 
   /* ----- Onboarding & settings ----- */
-  const SKINS = ['#f3cdb0', '#e9b48f', '#d49c74', '#b9805a', '#8d5a3b'], HAIRS = ['#1f1713', '#4a2a1a', '#7a3b1e', '#c27a3a', '#e0b96a', '#a6a9ad'], STYLES = Faces.STYLES, EYES = ['#5a3420', '#2b1a12', '#4d6f8c', '#4f7f5a', '#8a6a3a'], EXTRAS = [['glasses', 'Glasses', 'Kính'], ['earring', 'Earrings', 'Khuyên tai'], ['beard', 'Beard', 'Râu']], SHIRTS = ['#ff4f00', '#2d3e50', '#3c6e8f', '#2f7f73', '#b5485f', '#5a4f8c'];
-  const PICKS = { style: ['Hair style', 'Kiểu tóc'], skin: ['Skin', 'Màu da'], hair: ['Hair colour', 'Màu tóc'], eye: ['Eyes', 'Màu mắt'], shirt: ['Shirt', 'Màu áo'] };
-  const pickRow = (k, list) => `<div class="av-pick" role="group" aria-label="${PICKS[k][0]}"><span class="tiny muted">${tt(PICKS[k][0], PICKS[k][1])}</span>${list.map(v => `<button class="${S.av[k] === v ? 'on' : ''}" data-a="avset" data-k="${k}" data-v="${v}" aria-label="${PICKS[k][0]} ${list.indexOf(v) + 1}" style="${k === 'style' ? '' : `background:${v}`}">${k === 'style' ? avatar(Object.assign({}, S.av, { style: v }), 40) : ''}</button>`).join('')}</div>`;
-  const lookHTML = () => `${pickRow('style', STYLES)}${pickRow('hair', HAIRS)}${pickRow('skin', SKINS)}${pickRow('eye', EYES)}${pickRow('shirt', SHIRTS)}
+  const SKINS = ['#f3cdb0', '#e9b48f', '#d49c74', '#b9805a', '#8d5a3b'], HAIRS = ['#1f1713', '#4a2a1a', '#7a3b1e', '#c27a3a', '#f0d68a', '#a6a9ad', '#c23b3b', '#d9679a', '#8e4bb0', '#2f5fa8', '#1f8a83'], STYLES = Faces.STYLES, EYES = ['#5a3420', '#2b1a12', '#4d6f8c', '#4f7f5a', '#8a6a3a', '#7a4fa0'], EXTRAS = [['glasses', 'Glasses', 'Kính'], ['earring', 'Earrings', 'Khuyên tai'], ['beard', 'Beard', 'Râu']], SHIRTS = ['#ff4f00', '#1c1c22', '#2d3e50', '#3c6e8f', '#2f7f73', '#4f9f6a', '#e0a400', '#b5485f', '#e7a5b8', '#5a4f8c', '#8d93a1'];
+  const PICKS = { style: ['Hair style', 'Kiểu tóc'], skin: ['Skin', 'Màu da'], hair: ['Hair colour', 'Màu tóc'], eye: ['Eyes', 'Màu mắt'], outfit: ['Outfit', 'Trang phục'], shirt: ['Outfit colour', 'Màu trang phục'], hat: ['Headwear', 'Đồ đội đầu'] };
+  /* ready-made people: [English name, Vietnamese name, look] */
+  const READY = [
+    ['Night owl', 'Cú đêm', { style: 'messy', hair: '#1f1713', skin: '#f3cdb0', shirt: '#1c1c22', outfit: 'hoodie', earring: true }],
+    ['Princess', 'Công chúa', { style: 'wavy', hair: '#7a3b1e', skin: '#f3cdb0', shirt: '#8d93a1', outfit: 'gown', hat: 'crown', earring: true }],
+    ['Prince', 'Hoàng tử', { style: 'side', hair: '#f0d68a', skin: '#f3cdb0', shirt: '#2d3e50', outfit: 'suit', hat: 'crown', eye: '#4d6f8c' }],
+    ['Auditor', 'Kiểm toán viên', { style: 'bob', hair: '#1f1713', skin: '#e9b48f', shirt: '#2d3e50', outfit: 'suit', glasses: true }],
+    ['Gamer', 'Game thủ', { style: 'crop', hair: '#1f8a83', skin: '#d49c74', shirt: '#3c6e8f', outfit: 'tee', hat: 'headphones' }],
+    ['Sweetheart', 'Kẹo ngọt', { style: 'twin', hair: '#d9679a', skin: '#f3cdb0', shirt: '#e7a5b8', outfit: 'dress', hat: 'bow', eye: '#7a4fa0' }],
+    ['Professor', 'Giáo sư', { style: 'short', hair: '#a6a9ad', skin: '#e9b48f', shirt: '#2f7f73', outfit: 'cardigan', glasses: true, beard: true }],
+    ['Cat lover', 'Mê mèo', { style: 'bob', hair: '#8e4bb0', skin: '#e9b48f', shirt: '#5a4f8c', outfit: 'cardigan', hat: 'cat' }],
+    ['Skater', 'Dân trượt ván', { style: 'curly', hair: '#c27a3a', skin: '#b9805a', shirt: '#e0a400', outfit: 'hoodie', hat: 'beanie' }],
+    ['Artist', 'Nghệ sĩ', { style: 'afro', hair: '#1f1713', skin: '#8d5a3b', shirt: '#e0a400', outfit: 'dress', hat: 'flower', earring: true }],
+    ['Barista', 'Pha chế', { style: 'pony', hair: '#c23b3b', skin: '#e9b48f', shirt: '#5a4f8c', outfit: 'overalls', hat: 'cap' }],
+    ['Ball guest', 'Khách dạ tiệc', { style: 'long', hair: '#4a2a1a', skin: '#d49c74', shirt: '#b5485f', outfit: 'gown', hat: 'flower' }],
+    ['Coach', 'Huấn luyện viên', { style: 'buzz', hair: '#1f1713', skin: '#8d5a3b', shirt: '#b5485f', outfit: 'tee', hat: 'band' }],
+    ['Bookworm', 'Mọt sách', { style: 'bun', hair: '#2f5fa8', skin: '#f3cdb0', shirt: '#4f9f6a', outfit: 'dress', glasses: true }]
+  ];
+  const OUTNAME = { shirt: ['Shirt and tie', 'Sơ mi'], suit: ['Suit', 'Vest'], cardigan: ['Cardigan', 'Áo len'], hoodie: ['Hoodie', 'Áo hoodie'], tee: ['Striped tee', 'Áo thun'], overalls: ['Overalls', 'Quần yếm'], dress: ['Dress', 'Váy'], gown: ['Ball gown', 'Váy dạ hội'] }, HATNAME = { '': ['Nothing', 'Không'], crown: ['Crown', 'Vương miện'], headphones: ['Headphones', 'Tai nghe'], bow: ['Bow', 'Nơ'], flower: ['Flower', 'Hoa'], cap: ['Cap', 'Mũ lưỡi trai'], beanie: ['Beanie', 'Mũ len'], cat: ['Cat ears', 'Tai mèo'], band: ['Headband', 'Băng đô'] };
+  const curOf = k => (k === 'outfit' ? S.av.outfit || 'shirt' : k === 'hat' ? S.av.hat || '' : S.av[k]);
+  const pickRow = (k, list) => `<div class="av-pick" role="group" aria-label="${PICKS[k][0]}"><span class="tiny muted">${tt(PICKS[k][0], PICKS[k][1])}</span>${list.map((v, i) => { const on = curOf(k) === v, a = Object.assign({}, S.av, { [k]: v }), pic = k === 'style' ? Object.assign(a, { hat: '' }) : a, nm = k === 'outfit' ? OUTNAME[v] : k === 'hat' ? HATNAME[v] : null; return `<button class="${on ? 'on' : ''}${k === 'outfit' ? ' tall' : ''}" aria-pressed="${on}" data-a="avset" data-k="${k}" data-v="${v}" ${nm ? `title="${esc(S.lang === 'both' ? nm.join(' · ') : nm[0])}"` : ''} aria-label="${nm ? nm[0] : `${PICKS[k][0]} ${i + 1}`}" style="${['style', 'outfit', 'hat'].includes(k) ? '' : `background:${v}`}">${k === 'outfit' ? Faces.body(pic, 60) : k === 'style' || k === 'hat' ? avatar(pic, 40) : ''}</button>`; }).join('')}</div>`;
+  const lookInner = () => `<div class="av-pick ready" role="group" aria-label="Ready-made looks"><span class="tiny muted">${tt('Ready-made looks', 'Nhân vật có sẵn')}</span>${READY.map((x, i) => `<button class="tall" data-a="avready" data-i="${i}">${Faces.body(x[2], 66)}<span>${tt(x[0], x[1])}</span></button>`).join('')}<button class="tall" data-a="avrandom"><b class="dice" aria-hidden="true">?</b><span>${tt('Surprise me', 'Ngẫu nhiên')}</span></button></div>
+    ${pickRow('style', STYLES)}${pickRow('hair', HAIRS)}${pickRow('outfit', Faces.OUTFITS)}${pickRow('shirt', SHIRTS)}${pickRow('hat', Faces.HATS)}${pickRow('skin', SKINS)}${pickRow('eye', EYES)}
     <div class="av-pick"><span class="tiny muted">${tt('Extras', 'Phụ kiện')}</span>${EXTRAS.map(x => `<button class="txt${S.av[x[0]] ? ' on' : ''}" aria-pressed="${!!S.av[x[0]]}" data-a="avtoggle" data-k="${x[0]}">${tt(x[1], x[2])}</button>`).join('')}</div>`;
+  const lookHTML = () => `<div id="lookBox">${lookInner()}</div>`, lookPrev = () => `${avatar(meAv(), 96)}${Faces.body(meAv(), 96)}`;
   function lookBox() {
-    modal(`<div class="row lookhead"><div id="avPrev">${avatar(meAv(), 120)}</div><h2 style="margin:0">${tt('Your look', 'Ngoại hình của bạn')}</h2></div><div style="display:grid;gap:8px;margin-top:10px">${lookHTML()}</div>
+    modal(`<div class="row lookhead"><div id="avPrev">${lookPrev()}</div><h2 style="margin:0">${tt('Your look', 'Ngoại hình của bạn')}</h2></div><div style="display:grid;gap:8px;margin-top:10px">${lookHTML()}</div>
       <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn acc" data-a="closeRender">${tt('Done', 'Xong')}</button></div>`);
   }
   function onboarding() {
@@ -1378,7 +1399,7 @@
     modal(`<div class="row"><div class="logo-c" style="background:var(--accent)">L&amp;P</div><div><b>Ledger &amp; Partners</b><div class="tiny muted">${tt('New joiner form', 'Phiếu nhân viên mới')}</div></div></div>
       <h2 style="margin-top:14px">${tt('Welcome to your first day.', 'Chào mừng ngày làm việc đầu tiên.')}</h2>
       <p class="small">${tt("You join the audit team as an intern. Each client is one week of work: emails to answer, journals to post, an ethics call or two, and an audit committee meeting on Friday. Every task uses ACCA Financial Reporting (FR) knowledge.", 'Bạn vào nhóm kiểm toán với vị trí thực tập sinh. Mỗi khách hàng là một tuần làm việc: trả lời email, lập bút toán, xử lý cuộc gọi đạo đức và họp ủy ban kiểm toán vào thứ Sáu. Mọi công việc đều dùng kiến thức ACCA Financial Reporting (FR).')}</p>
-      <div class="row lookhead"><div id="avPrev">${avatar(meAv(), 96)}</div><div class="grow" style="display:grid;gap:8px">
+      <div class="row lookhead"><div id="avPrev">${lookPrev()}</div><div class="grow" style="display:grid;gap:8px">
         <label class="small"><b>${tt('Your name', 'Tên của bạn')}</b><input id="nameIn" class="text" maxlength="24" value="${esc(S.name)}" placeholder="Minh Anh"></label>
         </div></div>
       <div style="display:grid;gap:8px;margin-top:10px">${lookHTML()}</div>
@@ -1418,8 +1439,10 @@
     settings: () => settings(),
     saveSettings: () => { const n = $('#setName').value.trim(); if (n) S.name = n; S.sound = $('#setSound').checked; save(); closeModal(); render(); },
     look: () => lookBox(),
-    avtoggle: (d, el) => { S.av[d.k] = !S.av[d.k]; el.classList.toggle('on', S.av[d.k]); el.setAttribute('aria-pressed', S.av[d.k]); H.avshow(); },
-    avshow: () => { save(); const p = $('#avPrev'); if (p) p.innerHTML = avatar(meAv(), 110); document.querySelectorAll('[data-a="avset"][data-k="style"]').forEach(b => { b.innerHTML = avatar(Object.assign({}, S.av, { style: b.dataset.v }), 40); }); },
+    avtoggle: d => { S.av[d.k] = !S.av[d.k]; H.avshow(`[data-a="avtoggle"][data-k="${d.k}"]`); },
+    avshow: sel => { save(); const p = $('#avPrev'), b = $('#lookBox'), row = b && b.querySelector('.ready'), x = row ? row.scrollLeft : 0; if (p) p.innerHTML = lookPrev(); if (b) { b.innerHTML = lookInner(); b.querySelector('.ready').scrollLeft = x; const f = sel && b.querySelector(sel); if (f) f.focus({ preventScroll: true }); } },
+    avready: d => { S.av = Object.assign({ eye: '#5a3420' }, READY[+d.i][2]); SFX.click && SFX.click(); H.avshow(`[data-a="avready"][data-i="${d.i}"]`); },
+    avrandom: () => { const any = l => l[Math.floor(Math.random() * l.length)], maybe = p => Math.random() < p; S.av = { style: any(STYLES), hair: any(HAIRS), skin: any(SKINS), eye: any(EYES), shirt: any(SHIRTS), outfit: any(Faces.OUTFITS), hat: maybe(.6) ? any(Faces.HATS) : '', glasses: maybe(.25), earring: maybe(.35), beard: false }; H.avshow('[data-a="avrandom"]'); },
     shopCat: d => { ui.shop = d.c; render(); },
     shopBuy: d => shopBuy(d.id),
     shopStore: d => { const k = slotOf(d.id); if (k) delete O().place[k]; save(); syncDecor(); closeModal(); render(); },
@@ -1428,7 +1451,7 @@
     decoEnd: () => decoEnd(),
     decoAuto: () => { const it = SHOP.find(placing), k = Object.keys(SHOP.slots).find(s => SHOP.slots[s].kind === it.kind && !O().place[s]); if (k) putAt(k, it.id); else toast(tt('No free place left. Tap a green pencil to swap.', 'Hết chỗ trống. Bấm bút xanh để đổi đồ.')); },
     slotPut: d => { const it = SHOP.find(d.id); if (!owns(it.id)) { if (S.cash < it.price) return; S.cash -= it.price; O().own.push(it.id); unlock('deco'); } closeModal(); putAt(d.slot, it.id); refreshBar(); },
-    avset: d => { S.av[d.k] = d.v; const p = $('#avPrev'); if (p) p.innerHTML = avatar(meAv(), 110); document.querySelectorAll(`[data-a="avset"][data-k="${d.k}"]`).forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); document.querySelectorAll('[data-a="avset"][data-k="style"]').forEach(b => { b.innerHTML = avatar(Object.assign({}, S.av, { style: b.dataset.v }), 40); }); },
+    avset: d => { S.av[d.k] = d.v; H.avshow(`[data-a="avset"][data-k="${d.k}"][data-v="${d.v}"]`); },
     startJob: () => {
       const n = ($('#nameIn').value || '').trim(); if (!n) return toast(tt('Please enter your name.', 'Hãy nhập tên của bạn.'));
       S.name = n; S.onboarded = true;
