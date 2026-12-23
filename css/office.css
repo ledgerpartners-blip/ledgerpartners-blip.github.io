@@ -231,7 +231,7 @@ input.text{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-ra
 #office{display:block;width:100%;height:100%;touch-action:manipulation}
 #hud{position:absolute;top:10px;left:10px;width:min(294px,calc(100% - 20px));max-height:calc(100% - 20px);display:flex;flex-direction:column;pointer-events:none}
 .hudcard{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;animation:slidein .35s}
-.hudhead{display:flex;gap:10px;align-items:center;border:0;background:transparent;text-align:left;padding:10px 12px;min-height:52px}
+.hudhead{display:flex;gap:10px;align-items:center;border:0;background:transparent;text-align:left;padding:10px 12px;min-height:52px;flex-shrink:0}
 .hudhead .grow span{display:block}
 .hudhead .vi{display:none}
 .chev{color:var(--muted)}
@@ -380,7 +380,7 @@ tr.why.ok td{background:var(--okbg)}tr.why.bad td{background:var(--badbg)}
 .chain li::before{content:"";position:absolute;left:4px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--bad)}
 .chain li:not(:last-child)::after{content:"";position:absolute;left:9px;top:20px;bottom:-4px;width:2px;background:var(--line)}
 .chain li.risk::before{background:var(--panel);box-shadow:inset 0 0 0 2px var(--bad)}
-.imeters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px;margin:12px 0}
+.imeters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin:12px 0}
 .im1 .mline{align-items:baseline}.im1 .dn{color:var(--bad);font-style:normal;font-size:13px}.im1 .up{color:var(--ok);font-style:normal;font-size:13px}
 .mbar{position:relative;height:9px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
 .mbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.mbar .gone{background:var(--bad);opacity:.3}.mbar .now{background:var(--ok);width:var(--b);animation:mdrop .9s .6s both cubic-bezier(.3,.8,.3,1)}
@@ -412,3 +412,7 @@ tr.why.ok td{background:var(--okbg)}tr.why.bad td{background:var(--badbg)}
 @keyframes imflag{from{transform:skewY(-5deg)}to{transform:skewY(6deg)}}
 @media (max-width:640px){.imhead>div:first-child{flex:1 1 100%}.imrow{flex-direction:column;align-items:stretch}.paper .mast{font-size:25px}.paper h2{font-size:21px}}
 @media (prefers-reduced-motion:reduce){.im-scene *,.chain li,.impact,.mbar .now{animation:none!important}}
+.fine{margin-top:6px;font-size:15px;color:var(--bad)}.fine .vi{color:inherit;opacity:.85}.imcash{grid-column:1/-1}.hudcash b.dn{color:var(--bad)}.hudbiz .hudcash{padding-top:4px}.hudcash .vi{display:block}
+.fines{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin-top:8px;align-items:baseline}.fines b{text-align:right}.imev .fines b{font-size:18px}
+@media(max-width:640px){.imeters{grid-template-columns:1fr}.fixnote{flex-basis:100%}.hudbiz .im-scene{height:84px}}
+.paper .cost{margin:4px 0 0;font-size:15px;color:#a82a18}.paper .cost .vi{color:#8a4a3e}

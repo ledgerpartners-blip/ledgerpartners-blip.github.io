@@ -113,10 +113,47 @@
     ]
   };
 
+  /* what each consequence costs the client if the error is left overnight, in the same order as the stories above */
+  const F = {
+    A1: [[40, 'Adviser fees on a share sale that fell through', 'Phí tư vấn cho thương vụ bán cổ phần bị hủy'], [25, 'Late payment charge from a supplier', 'Phí trả chậm cho nhà cung cấp'], [25, 'Cost of redoing the budget', 'Chi phí lập lại ngân sách']],
+    A2: [[45, 'Late filing penalty', 'Phạt nộp báo cáo trễ'], [35, 'Cost of redoing the accounts', 'Chi phí làm lại báo cáo'], [25, 'Overtime to reverse the entries', 'Tiền tăng ca để đảo bút toán']],
+    B1: [[30, 'Legal advice on the dividend', 'Phí tư vấn pháp lý về cổ tức'], [35, 'Bank valuation fee', 'Phí định giá của ngân hàng'], [50, 'Lost margin on wrongly priced orders', 'Lỗ do báo giá sai đơn hàng']],
+    B2: [[40, 'Cost of a public correction', 'Chi phí đính chính công khai'], [60, 'Money spent on the wrong project', 'Tiền đổ nhầm dự án']],
+    B3: [[50, 'Fee for breaking the loan condition', 'Phí vi phạm điều kiện khoản vay'], [65, 'Cost of closing the wrong line', 'Thiệt hại do đóng nhầm dây chuyền']],
+    B4: [[50, 'Cost of restating revenue', 'Chi phí trình bày lại doanh thu'], [35, 'Cost of replacing two salespeople', 'Chi phí tuyển hai nhân viên thay thế']],
+    B5: [[45, 'Grant instalment held back', 'Đợt trợ cấp bị giữ lại'], [20, 'Cost of the failed application', 'Chi phí hồ sơ bị từ chối']],
+    B6: [[45, 'Extra interest on the loan', 'Tiền lãi vay tăng thêm'], [50, 'Extra cost of the new loan', 'Chi phí tăng thêm của khoản vay mới']],
+    B7: [[50, 'Fee for going over the loan limit', 'Phí vượt giới hạn khoản vay'], [45, 'Extra rent on the new lease', 'Tiền thuê trả đắt hơn']],
+    B8: [[40, 'Emergency borrowing to pay wages', 'Vay gấp để trả lương'], [30, 'Cost of an extra shareholder meeting', 'Chi phí họp cổ đông bất thường']],
+    B9: [[50, 'Unsold stock written down', 'Giảm giá trị hàng không bán được'], [40, 'Cost of replacing the credit line', 'Chi phí tìm hạn mức tín dụng mới']],
+    B10: [[60, 'Tax penalty and late interest', 'Phạt thuế và lãi chậm nộp'], [30, 'Cost of redoing the tax computation', 'Chi phí tính lại thuế']],
+    B11: [[40, 'Cost of restating the accounts', 'Chi phí trình bày lại báo cáo'], [60, 'Lower price from the buyer', 'Bên mua hạ giá']],
+    B12: [[45, 'Cost of a public correction', 'Chi phí đính chính công khai'], [45, 'Bonuses paid by mistake', 'Tiền thưởng trả nhầm']],
+    B13: [[55, 'Exchange loss on the unprotected order', 'Lỗ tỷ giá của đơn hàng không phòng hộ'], [30, 'Cost of withdrawing the price list', 'Chi phí thu hồi bảng giá']],
+    C1: [[35, 'Cost of undoing the cuts', 'Chi phí khôi phục phần bị cắt nhầm'], [30, 'Bank review fee', 'Phí rà soát của ngân hàng'], [50, 'Settling the buyer’s complaint', 'Dàn xếp khiếu nại của bên mua']],
+    C2: [[40, 'Settling an investor’s complaint', 'Dàn xếp khiếu nại của nhà đầu tư'], [50, 'Sales lost to rivals', 'Doanh số mất vào tay đối thủ']],
+    C3: [[50, 'Funding lost', 'Kinh phí bị mất'], [30, 'Cost of the review', 'Chi phí rà soát']],
+    D1: [[45, 'Fees on the cancelled loan', 'Phí của khoản vay bị hủy'], [40, 'Independent review of the takeover', 'Thuê đánh giá độc lập thương vụ']],
+    D2: [[50, 'Cost of restating group profit', 'Chi phí trình bày lại lợi nhuận tập đoàn'], [45, 'Legal costs', 'Chi phí pháp lý']],
+    D3: [[45, 'Legal and adviser fees', 'Phí pháp lý và tư vấn']],
+    D4: [[50, 'Early repayment charge', 'Phí trả nợ trước hạn']],
+    D5: [[30, 'Late filing and reprinting fee', 'Phí nộp trễ và in lại']],
+    D6: [[50, 'Interest on the emergency loan', 'Lãi khoản vay gấp'], [35, 'Late payment charges', 'Phí trả chậm']]
+  };
+  IM.CASH = 400000;
+  IM.cashName = T('Company cash', 'Tiền của công ty');
+  IM.fines = F;
+  /* the fine for one error, and what the firm takes from your pay for the rework */
+  IM.fine = x => { const l = F[x.topic] || F.A1, f = l[x.v % l.length]; return { amount: Math.round(f[0] * (x.k || 1)) * 1000, name: T(f[1], f[2]) }; };
+  IM.share = x => ((x.k || 1) < 1 ? 20 : (x.k || 1) > 1 ? 50 : 35);
+  IM.snap = b => ({ inv: b.inv, bank: b.bank, reg: b.reg, cash: b.cash });
+  IM.paid = b => b.issues.reduce((n, x) => n + (x.paid || 0), 0);
+
   const clamp = n => Math.max(0, Math.min(100, Math.round(n)));
   const M = Object.keys(IM.meters);
-  IM.biz = e => e.biz || (e.biz = { inv: IM.START, bank: IM.START, reg: IM.START, issues: [], hit: {}, n: 0 });
-  IM.health = b => Math.round((b.inv + b.bank + b.reg) / 3);
+  IM.biz = e => { const b = e.biz || (e.biz = { inv: IM.START, bank: IM.START, reg: IM.START, issues: [], hit: {}, n: 0 }); if (b.cash == null) b.cash = IM.CASH; return b; };
+  /* trust decides how the company is doing, but a company without cash is in trouble whatever people think of it */
+  IM.health = b => Math.min(Math.round((b.inv + b.bank + b.reg) / 3), b.cash <= 0 ? 25 : b.cash < IM.CASH * 0.25 ? 50 : 100);
   IM.open = b => b.issues.filter(x => !x.fixed);
   IM.tiers = [
     { id: 'good', min: 80, name: T('Thriving', 'Phát triển tốt'), bonus: 0.2, rep: 1, year: T('A year later the company has opened a second site. The bank offered the loan at a lower rate because the accounts could be trusted.', 'Một năm sau, công ty mở thêm cơ sở thứ hai. Ngân hàng cho vay lãi suất thấp hơn vì báo cáo đáng tin.') },
@@ -143,7 +180,7 @@
   }
   /* a wrong answer: returns what changed so the screen can show it */
   IM.wrong = function (e, info) {
-    const b = IM.biz(e), before = { inv: b.inv, bank: b.bank, reg: b.reg }, events = [], pool = IM.data[info.topic] || IM.data.A1;
+    const b = IM.biz(e), before = IM.snap(b), events = [], pool = IM.data[info.topic] || IM.data.A1;
     const used = b.issues.filter(x => x.topic === info.topic).length, v = pool[used % pool.length], size = info.size, lost = {};
     M.forEach(k => { if (v.hits[k]) { const n = Math.round(v.hits[k] * size.k); hit(b, k, n, events); lost[k] = before[k] - b[k]; } });
     const issue = { id: ++b.n, topic: info.topic, v: used % pool.length, mail: info.mail || null, raw: info.rawId || '', day: e.day, lost, level: 0, size: size.name, gap: size.gap || null, k: size.k };
@@ -153,16 +190,20 @@
   IM.right = function (e) { const b = IM.biz(e), k = M.slice().sort((x, y) => b[x] - b[y])[0]; b[k] = clamp(b[k] + 3); };
   /* overnight, mistakes that nobody corrected get worse (once each) */
   IM.night = function (e) {
-    const b = IM.biz(e), events = [], stories = [];
+    const b = IM.biz(e), events = [], stories = [], was0 = b.cash; let share = 0;
     IM.open(b).filter(x => x.level < 1).forEach(x => {
       const v = IM.variant(x.topic, x.v), k = M.filter(m => v.hits[m]).sort((p, q) => v.hits[q] - v.hits[p])[0], was = b[k];
       x.level = 1; hit(b, k, Math.round(6 * (x.k || 1)), events); x.lost[k] = (x.lost[k] || 0) + was - b[k];
-      stories.push({ issue: x.id, key: k, topic: x.topic, text: v.later });
+      const f = IM.fine(x); x.paid = Math.min(b.cash, f.amount); b.cash -= x.paid; share += IM.share(x);
+      stories.push({ issue: x.id, key: k, topic: x.topic, text: v.later, fine: x.paid, name: f.name });
     });
-    return { stories, events };
+    const low = IM.CASH * 0.25;
+    if (was0 > 0 && b.cash <= 0) events.push({ key: 'cash', i: 1, text: T('The company has run out of cash. It cannot pay its suppliers.', 'Công ty đã cạn tiền và không trả nổi nhà cung cấp.') });
+    else if (was0 >= low && b.cash < low) events.push({ key: 'cash', i: 0, text: T('Cash is running low. New spending is stopped.', 'Tiền sắp cạn. Mọi khoản chi mới bị dừng.') });
+    return { stories, events, share, fined: was0 - b.cash };
   };
   IM.fix = function (e, id) {
-    const b = IM.biz(e), x = b.issues.find(i => i.id === id), before = { inv: b.inv, bank: b.bank, reg: b.reg };
+    const b = IM.biz(e), x = b.issues.find(i => i.id === id), before = IM.snap(b);
     if (!x || x.fixed) return { before };
     x.fixed = true;
     /* caught the same day it is all put right; later, some trust is gone for good */

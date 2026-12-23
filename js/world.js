@@ -939,6 +939,7 @@
   /* ================= Public API ================= */
   const api = {
     spots: SPOTS,
+    walking: () => !!(state.actors.me && state.actors.me.route.length),
     init(opts) {
       state.onSpot = opts.onSpot; state.onItem = opts.onItem; const p = opts.people;
       state.actors.me = actor('me', SPOTS.desk.x, SPOTS.desk.y, opts.me, { speed: 7, dir: 'up', name: opts.name, sit: true });

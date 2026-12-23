@@ -418,22 +418,22 @@
     const go2 = () => {
       const c = client(S.active), e = S.eng[c.id];
       open.forEach(m => { if (m.kind !== 'meeting') { m.overdue = true; e.sat = Math.max(0, e.sat - 4); S.today.sat -= 4; } });
-      const bz = Impact.biz(e), left = Impact.open(bz).filter(x => !x.level).length, before = { inv: bz.inv, bank: bz.bank, reg: bz.reg };
-      if (left) { const n = Impact.night(e); S.news = { cid: c.id, stories: n.stories, events: n.events, before }; n.stories.slice(0, 1).forEach(x => pushChat(c.contact, x.text)); }
+      const bz = Impact.biz(e), left = Impact.open(bz).filter(x => !x.level).length, before = Impact.snap(bz); let fined = 0, mine = 0;
+      if (left) { const n = Impact.night(e); fined = n.fined; mine = Math.min(S.cash, n.share); S.cash -= mine; S.news = { cid: c.id, stories: n.stories, events: n.events, before, mine }; n.stories.slice(0, 1).forEach(x => pushChat(c.contact, x.text)); save(); refreshBar(); }
       const td = S.today;
       SFX.stamp();
-      modal(`<h2>${tt(`End of ${DAYS[e.day - 1].en}`, `Kết thúc ${DAYS[e.day - 1].vi}`)} · ${esc(c.short)}</h2>
+      modal(`<h2>${tt(`End of ${DAYS[e.day - 1].en} · ${esc(c.short)}`, `Kết thúc ${DAYS[e.day - 1].vi} · ${esc(c.short)}`)}</h2>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:12px 0">
         ${[[tt('Tasks closed', 'Việc đã xong'), td.tasks], [tt('Correct', 'Làm đúng'), td.right], [tt('Hours billed', 'Giờ tính phí'), (td.mins / 60).toFixed(1)], [tt('Earned', 'Thu nhập'), money(td.earned)]].map(x => `<div class="card"><div class="tiny muted">${x[0]}</div><div style="font-size:28px;font-weight:700" class="num">${x[1]}</div></div>`).join('')}</div>
         <p>${tt(`Client satisfaction: <b>${e.sat}</b>/100`, `Mức hài lòng của khách hàng: ${e.sat}/100`)} ${td.sat ? `<span class="chip ${td.sat > 0 ? 'ok' : 'bad'}">${td.sat > 0 ? '+' : ''}${td.sat}</span>` : ''}</p>
         ${open.filter(m => m.kind !== 'meeting').length ? `<p class="small">${tt(`${open.filter(m => m.kind !== 'meeting').length} task(s) left open are now overdue.`, `${open.filter(m => m.kind !== 'meeting').length} việc chưa xong đã bị quá hạn.`)}</p>` : ''}
-        ${left ? `<div class="imev">${tt(`${left} error${left > 1 ? 's' : ''} stayed in the file overnight. ${esc(c.short)} will feel it in the morning.`, `${left} lỗi bị để lại qua đêm. Sáng mai ${esc(c.short)} sẽ chịu ảnh hưởng.`)}</div>` : ''}
+        ${left ? `<div class="imev">${tt(`${left} error${left > 1 ? 's' : ''} stayed in the file overnight.`, `${left} lỗi bị để lại qua đêm.`)}<div class="fines"><span>${tt(`${esc(c.short)} pays`, `${esc(c.short)} mất`)}</span><b class="num">−${cashShort(fined)}</b><span>${tt('Taken from your pay', 'Trừ vào tiền của bạn')}</span><b class="num">−${money(mine)}</b></div></div>` : ''}
         <div class="row" style="justify-content:flex-end"><button class="btn acc" data-a="nextDay">${tt('Go home · next day', 'Về nhà · ngày tiếp theo')}</button></div>`);
     };
-    const errs = Impact.open(Impact.biz(S.eng[S.active])).filter(x => !x.level).length;
+    const bad = Impact.open(Impact.biz(S.eng[S.active])).filter(x => !x.level), errs = bad.length, own = bad.reduce((n, x) => n + Impact.share(x), 0), cost = Math.min(Impact.biz(S.eng[S.active]).cash, bad.reduce((n, x) => n + Impact.fine(x).amount, 0));
     if (open.length || errs) {
       modal(`<h3>${tt('Leave for the day?', 'Kết thúc ngày làm việc?')}</h3>${open.length ? `<p>${tt(`You still have ${open.length} open item(s). Unfinished tasks become overdue and the client notices.`, `Bạn còn ${open.length} việc chưa xong. Việc chưa xong sẽ bị quá hạn và khách hàng sẽ không hài lòng.`)}</p>` : ''}
-        ${errs ? `<p>${tt(`${errs} error${errs > 1 ? 's are' : ' is'} still in the file. Overnight, people will act on the wrong figures.`, `Hồ sơ còn ${errs} lỗi. Qua đêm, người khác sẽ hành động theo số liệu sai.`)}</p>` : ''}
+        ${errs ? `<p>${tt(`${errs} error${errs > 1 ? 's are' : ' is'} still in the file. It will cost the company about ${cashShort(cost)} and take ${money(Math.min(S.cash, own))} from your pay.`, `Hồ sơ còn ${errs} lỗi. Công ty sẽ mất khoảng ${cashShort(cost)} và bạn bị trừ ${money(Math.min(S.cash, own))}.`)}</p>` : ''}
         <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Keep working', 'Làm tiếp')}</button>${errs ? `<button class="btn acc" data-a="openReport">${tt('Correct errors', 'Sửa lỗi')}</button>` : ''}<button class="btn" data-a="confirmEnd">${tt('End day anyway', 'Vẫn kết thúc')}</button></div>`);
       modalCb.endDay = go2;
     } else go2();
@@ -605,7 +605,7 @@
   }
   function hudBiz(c, e) {
     const b = Impact.biz(e), h = Impact.health(b), n = Impact.open(b).length;
-    return `<button class="hudbiz" data-a="go" data-s="report">${Impact.scene(h, c.color, c.short)}<span class="row small"><span class="grow"><b>${esc(Impact.tier(h).name.en)}</b> · <span class="num">${h}/100</span><span class="vi">${esc(Impact.tier(h).name.vi)}</span></span>${n ? `<span class="chip bad">${n} to correct</span>` : '<span class="chip ok">No errors</span>'}</span></button>`;
+    return `<button class="hudbiz" data-a="go" data-s="report">${Impact.scene(h, c.color, c.short)}<span class="row small"><span class="grow"><b>${esc(Impact.tier(h).name.en)}</b> · <span class="num">${h}/100</span><span class="vi">${esc(Impact.tier(h).name.vi)}</span></span>${n ? `<span class="chip bad">${n} to correct</span>` : '<span class="chip ok">No errors</span>'}</span><span class="row small hudcash"><span class="grow">${t(Impact.cashName)}</span><b class="num ${b.cash < Impact.CASH * 0.25 ? 'dn' : ''}">${cashShort(b.cash)}</b></span></button>`;
   }
   function renderHud() {
     const h = $('#hud'); if (!h || app !== 'home') return;
@@ -653,20 +653,31 @@
 
   /* ----- What mistakes do to the client's business ----- */
   const IMK = Object.keys(Impact.meters);
+  const cashShort = n => '$' + U.fmt(n);
+  function cashHTML(b, before) {
+    const w = before && before.cash != null ? before.cash : b.cash, d = w - b.cash, p = n => Math.round(n / Impact.CASH * 100), v = p(b.cash);
+    return `<div class="im1 imcash"><div class="mline small"><span>${t(Impact.cashName)}</span><b class="num">${cashShort(b.cash)}${d ? ` <i class="dn">−${cashShort(d)}</i>` : ''}</b></div><div class="mbar ${v < 25 ? 'low' : v < 50 ? 'mid' : ''}" role="img" aria-label="${cashShort(b.cash)}"><i class="gone" style="width:${p(w)}%"></i><i class="now" style="--a:${p(w)}%;--b:${v}%"></i></div></div>`;
+  }
   function metersHTML(b, before) {
-    return `<div class="imeters">${IMK.map(k => { const v = b[k], w = before ? before[k] : v, d = v - w; return `<div class="im1"><div class="mline small"><span>${t(Impact.meters[k].name)}</span><b class="num">${v}${d ? ` <i class="${d < 0 ? 'dn' : 'up'}">${d < 0 ? '▼' : '▲'}${Math.abs(d)}</i>` : ''}</b></div><div class="mbar ${v < 30 ? 'low' : v < 55 ? 'mid' : ''}" role="img" aria-label="${v} / 100"><i class="gone" style="width:${Math.max(v, w)}%"></i><i class="now" style="--a:${w}%;--b:${v}%"></i></div></div>`; }).join('')}</div>`;
+    return `<div class="imeters">${cashHTML(b, before)}${IMK.map(k => { const v = b[k], w = before ? before[k] : v, d = v - w; return `<div class="im1"><div class="mline small"><span>${t(Impact.meters[k].name)}</span><b class="num">${v}${d ? ` <i class="${d < 0 ? 'dn' : 'up'}">${d < 0 ? '▼' : '▲'}${Math.abs(d)}</i>` : ''}</b></div><div class="mbar ${v < 30 ? 'low' : v < 55 ? 'mid' : ''}" role="img" aria-label="${v} / 100"><i class="gone" style="width:${Math.max(v, w)}%"></i><i class="now" style="--a:${w}%;--b:${v}%"></i></div></div>`; }).join('')}</div>`;
   }
   const issueText = x => Impact.variant(x.topic, x.v);
-  const evHTML = ev => ev.map(x => `<div class="imev"><b>${tt(Impact.meters[x.key].name.en, Impact.meters[x.key].name.vi)}</b><div>${t(x.text)}</div></div>`).join('');
+  const evHTML = ev => ev.map(x => `<div class="imev"><b>${t(x.key === 'cash' ? Impact.cashName : Impact.meters[x.key].name)}</b><div>${t(x.text)}</div></div>`).join('');
+  /* what the error costs, or has cost */
+  function fineHTML(x) {
+    const f = Impact.fine(x);
+    if (x.paid) return `<div class="fine">${tt(`Paid <b>${cashShort(x.paid)}</b>: ${f.name.en.toLowerCase()}`, `Đã mất <b>${cashShort(x.paid)}</b>: ${f.name.vi.toLowerCase()}`)}</div>`;
+    return x.level || x.fixed ? '' : `<div class="fine">${tt(`Cost overnight: <b>${cashShort(f.amount)}</b> for the company, <b>${money(Impact.share(x))}</b> from your pay`, `Để qua đêm: công ty mất <b>${cashShort(f.amount)}</b>, bạn bị trừ <b>${money(Impact.share(x))}</b>`)}</div>`;
+  }
   /* shown under the reviewer's note after a wrong answer */
   function impactHTML(c, e, r, opt = {}) {
     const b = Impact.biz(e), x = r.issue, v = issueText(x);
     return `<section class="impact" id="impact"><div class="imhead"><div>${Impact.scene(Impact.health(b), c.color, c.short)}</div><div class="grow"><h3>${tt(`What this does to ${esc(c.short)}`, `${esc(c.short)} bị ảnh hưởng thế nào`)}</h3>
         <div class="row" style="gap:6px"><span class="chip bad">${t(x.size)}</span>${x.gap ? `<span class="chip">${t(x.gap)}</span>` : ''}</div></div></div>
-      <ol class="chain"><li><b>${tt('In the accounts', 'Trong báo cáo')}</b><div>${t(v.books)}</div></li><li><b>${tt('Who relies on it', 'Ai đang dựa vào đó')}</b><div>${t(v.now)}</div></li><li class="${x.level ? 'hap' : 'risk'}"><b>${x.level ? tt('What happened next', 'Chuyện đã xảy ra') : tt('If nobody corrects it', 'Nếu không ai sửa')}</b><div>${t(v.later)}</div></li></ol>
+      <ol class="chain"><li><b>${tt('In the accounts', 'Trong báo cáo')}</b><div>${t(v.books)}</div></li><li><b>${tt('Who relies on it', 'Ai đang dựa vào đó')}</b><div>${t(v.now)}</div></li><li class="${x.level ? 'hap' : 'risk'}"><b>${x.level ? tt('What happened next', 'Chuyện đã xảy ra') : tt('If nobody corrects it', 'Nếu không ai sửa')}</b><div>${t(v.later)}</div>${fineHTML(x)}</li></ol>
       ${metersHTML(b, r.before)}${evHTML(r.events || [])}
       ${x.fixed ? `<span class="chip ok">${tt('Corrected in the file', 'Đã sửa trong hồ sơ')}</span>` : opt.meeting ? `<p class="small muted">${tt('The committee heard this answer, so it stays on the record until you sign off.', 'Ủy ban đã nghe câu trả lời này nên nó được giữ lại đến khi ký hồ sơ.')}</p>`
-        : S.active === c.id ? `<div class="row"><button class="btn acc" data-a="fixIssue" data-id="${x.id}">${tt('Correct the file · 45 min', 'Sửa hồ sơ · 45 phút')}</button><span class="small muted grow">${x.level ? tt('Some of the lost trust can still be won back.', 'Vẫn lấy lại được một phần niềm tin đã mất.') : tt('Correct it before the day ends and no harm is done.', 'Sửa trước khi hết ngày thì không để lại thiệt hại.')}</span></div>` : ''}</section>`;
+        : S.active === c.id ? `<div class="row"><button class="btn acc" data-a="fixIssue" data-id="${x.id}">${tt('Correct the file · 45 min', 'Sửa hồ sơ · 45 phút')}</button><span class="small muted grow fixnote">${x.level ? tt('Some of the lost trust can still be won back, but not the money.', 'Vẫn lấy lại được một phần niềm tin, nhưng tiền thì không.') : tt('Correct it before the day ends and nobody pays a fine.', 'Sửa trước khi hết ngày thì không ai bị phạt.')}</span></div>` : ''}</section>`;
   }
   function takeHit(c, e, inst, resp, extra) {
     const r = Impact.wrong(e, Object.assign({ topic: inst.topic, size: Impact.size(inst, resp) }, extra));
@@ -675,14 +686,14 @@
   }
   function issueRow(x, canFix) {
     const v = issueText(x);
-    return `<div class="card imrow ${x.fixed ? 'done' : ''}"><div class="grow"><div class="row" style="gap:6px"><span class="chip">${t(topicName(x.topic))}</span>${x.fixed ? `<span class="chip ok">${tt('Corrected', 'Đã sửa')}</span>` : x.level ? `<span class="chip bad">${tt('Getting worse', 'Đang nặng thêm')}</span>` : `<span class="chip acc">${tt('Not corrected', 'Chưa sửa')}</span>`}</div><p>${t(v.books)}</p>${x.fixed ? '' : `<p class="small muted">${x.level ? t(v.later) : tt(`Risk: ${v.later.en}`, `Nguy cơ: ${v.later.vi}`)}</p>`}</div>${canFix && !x.fixed ? `<button class="btn acc sm" data-a="fixIssue" data-id="${x.id}">${tt('Correct', 'Sửa')}</button>` : ''}</div>`;
+    return `<div class="card imrow ${x.fixed ? 'done' : ''}"><div class="grow"><div class="row" style="gap:6px"><span class="chip">${t(topicName(x.topic))}</span>${x.fixed ? `<span class="chip ok">${tt('Corrected', 'Đã sửa')}</span>` : x.level ? `<span class="chip bad">${tt('Getting worse', 'Đang nặng thêm')}</span>` : `<span class="chip acc">${tt('Not corrected', 'Chưa sửa')}</span>`}</div><p>${t(v.books)}</p>${x.fixed ? '' : `<p class="small muted">${x.level ? t(v.later) : tt(`Risk: ${v.later.en}`, `Nguy cơ: ${v.later.vi}`)}</p>`}${fineHTML(x)}</div>${canFix && !x.fixed ? `<button class="btn acc sm" data-a="fixIssue" data-id="${x.id}">${tt('Correct', 'Sửa')}</button>` : ''}</div>`;
   }
   V.report = function () {
     if (!S.active) return go('clients');
     const c = client(S.active), e = S.eng[c.id], b = Impact.biz(e), h = Impact.health(b), tier = Impact.tier(h), open = Impact.open(b), done = b.issues.filter(x => x.fixed);
     $('#view').innerHTML = winHTML(tt('Company report', 'Tình hình doanh nghiệp'), `<div class="imtop"><div>${Impact.scene(h, c.color, c.short)}</div><div><h2>${esc(c.name)}</h2><p class="big"><b class="num">${h}/100</b> · ${t(tier.name)}</p>${metersHTML(b)}</div></div>
       <h3 style="margin:22px 0 10px">${open.length ? tt(`${open.length} error${open.length > 1 ? 's' : ''} still in the file`, `Còn ${open.length} lỗi trong hồ sơ`) : tt('No open errors in the file', 'Hồ sơ không còn lỗi nào')}</h3>
-      ${open.length ? `<p class="small muted">${tt('To correct one, answer a new question on the same topic. Errors left overnight do more damage.', 'Để sửa, hãy trả lời một câu mới cùng chủ đề. Lỗi để qua đêm sẽ gây hại thêm.')}</p>` : `<p class="small muted">${tt('Every right answer builds a little more trust in the company.', 'Mỗi câu đúng giúp công ty được tin tưởng thêm một chút.')}</p>`}
+      ${open.length ? `<p class="small muted">${tt('To correct one, answer a new question on the same topic. Errors left overnight cost the company money, and some of your pay.', 'Để sửa, hãy trả lời một câu mới cùng chủ đề. Lỗi để qua đêm làm công ty mất tiền và bạn bị trừ lương.')}</p>` : `<p class="small muted">${tt('Every right answer builds a little more trust in the company.', 'Mỗi câu đúng giúp công ty được tin tưởng thêm một chút.')}</p>`}
       <div class="imlist">${open.map(x => issueRow(x, true)).join('')}${done.map(x => issueRow(x, false)).join('')}</div>`);
   };
   /* put an error right: a fresh question on the same topic */
@@ -704,7 +715,7 @@
       if (ok) {
         const r = Impact.fix(e, x.id), b = Impact.biz(e); addXP(10);
         if (World.react) World.react(true, '+10 XP');
-        $('#fb').insertAdjacentHTML('beforeend', `<section class="impact good"><div class="imhead"><div>${Impact.scene(Impact.health(b), c.color, c.short)}</div><div class="grow"><h3>${tt('The file is corrected', 'Hồ sơ đã được sửa')}</h3><p class="small">${x.level ? tt(`${esc(c.short)} explains the correction. Most of the trust comes back, but not all of it.`, `${esc(c.short)} giải trình phần đính chính. Phần lớn niềm tin quay lại, nhưng không phải tất cả.`) : tt('You caught it before anyone acted on the figures.', 'Bạn sửa kịp trước khi có ai dùng số liệu sai.')}</p></div></div>${metersHTML(b, r.before)}</section>`);
+        $('#fb').insertAdjacentHTML('beforeend', `<section class="impact good"><div class="imhead"><div>${Impact.scene(Impact.health(b), c.color, c.short)}</div><div class="grow"><h3>${tt('The file is corrected', 'Hồ sơ đã được sửa')}</h3><p class="small">${x.level ? tt(`${esc(c.short)} explains the correction. Most of the trust comes back, but the ${cashShort(x.paid || 0)} is gone.`, `${esc(c.short)} giải trình phần đính chính. Phần lớn niềm tin quay lại, nhưng ${cashShort(x.paid || 0)} thì mất luôn.`) : tt('You caught it before anyone acted on the figures. No fine.', 'Bạn sửa kịp trước khi có ai dùng số liệu sai. Không bị phạt.')}</p></div></div>${metersHTML(b, r.before)}</section>`);
         pushChat(c.contact, { en: 'Thank you for correcting that. I have updated our ledger.', vi: 'Cảm ơn bạn đã sửa. Tôi đã cập nhật lại sổ sách.' });
         const more = Impact.open(b).length;
         tools.innerHTML = `<button class="btn" id="nextBtn" data-a="go" data-s="${more ? 'report' : 'home'}">${more ? tt(`${more} more to correct`, `Còn ${more} lỗi`) : tt('Back to the office', 'Về văn phòng')} →</button><span class="small muted">+10 XP</span>`;
@@ -714,16 +725,17 @@
     holdWork(f.hold, `<div class="cbe-sec">${esc(c.name)}</div><h3>${t(topicName(x.topic))}</h3>`);
   };
   /* the morning after: a front page with what the uncorrected errors led to */
+  const costLine = x => (x.fine ? `<p class="cost">${tt(`Cost to the company: <b>${cashShort(x.fine)}</b>. ${x.name.en}.`, `Công ty mất <b>${cashShort(x.fine)}</b>. ${x.name.vi}.`)}</p>` : '');
   function morningPaper() {
     const n = S.news; if (!n) return;
     if (!S.active || S.active !== n.cid) { S.news = null; return; }
-    if ($('#modal') || app !== 'home') return setTimeout(morningPaper, 700);
+    if ($('#modal') || app !== 'home' || World.walking()) return setTimeout(morningPaper, 700);
     S.news = null; save();
     const c = client(n.cid), b = Impact.biz(S.eng[n.cid]), top = n.stories[0], more = n.stories.slice(1, 3);
     SFX.bad();
     modal(`<div class="paper"><div class="mast">The Morning Ledger</div><div class="dateline"><span>${DAYS[engDay() - 1].en}, day ${S.day}</span><span>${tt('Business', 'Kinh doanh')}</span></div>
       <h2>${t(fill(Impact.meters[top.key].head, { client: c.short }))}</h2>
-      ${Impact.scene(Impact.health(b), c.color, c.short)}<p>${t(top.text)}</p>${more.map(x => `<p class="also">${t(x.text)}</p>`).join('')}${evHTML(n.events)}</div>${metersHTML(b, n.before)}
+      ${Impact.scene(Impact.health(b), c.color, c.short)}<p>${t(top.text)}</p>${costLine(top)}${more.map(x => `<p class="also">${t(x.text)}</p>${costLine(x)}`).join('')}${evHTML(n.events)}</div>${metersHTML(b, n.before)}${n.mine ? `<p class="small" style="margin:0">${tt(`The firm took <b>${money(n.mine)}</b> from your pay for the rework.`, `Công ty kiểm toán trừ <b>${money(n.mine)}</b> tiền công của bạn vì phải làm lại.`)}</p>` : ''}
       <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-a="close">${tt('Get to work', 'Vào việc')}</button><button class="btn acc" data-a="openReport">${tt('See what to correct', 'Xem lỗi cần sửa')}</button></div>`);
   }
 
@@ -906,7 +918,7 @@
       const rating = acc >= 85 ? ['Exceeds expectations', 'Vượt kỳ vọng'] : acc >= 65 ? ['Meets expectations', 'Đạt kỳ vọng'] : ['Needs development', 'Cần cải thiện'];
       $('#view').innerHTML = winHTML(tt('Engagement complete', 'Hoàn thành hợp đồng'), `<div style="text-align:center;padding:10px 0 20px"><div class="bigstamp">SIGNED OFF</div><h1 style="margin-top:22px">${esc(c.name)}</h1><div style="font-size:34px;color:var(--accent)">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div></div>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${[[tt('Committee answers', 'Câu trả lời tại họp'), `${M.right}/5`], [tt('Task accuracy', 'Độ chính xác công việc'), `${acc}%`], [tt('Client satisfaction', 'Hài lòng của khách hàng'), e.sat], [tt('Bonus', 'Thưởng'), money(bonus)]].map(x => `<div class="card"><div class="tiny muted">${x[0]}</div><div class="num" style="font-size:28px;font-weight:700">${x[1]}</div></div>`).join('')}</div>
-        <section class="impact full ${tier.id === 'good' || tier.id === 'ok' ? 'good' : ''}"><div class="imtop"><div>${Impact.scene(hp, c.color, c.short)}</div><div><div class="small muted">${tt('One year later', 'Một năm sau')}</div><h2 style="margin:2px 0 8px">${esc(c.short)}: ${t(tier.name)}</h2><p>${t(tier.year)}</p><div class="row" style="gap:6px"><span class="chip">${!bz.issues.length ? tt('No errors in the file', 'Hồ sơ không có lỗi') : tt(`${bz.issues.filter(x => x.fixed).length} of ${bz.issues.length} errors corrected`, `Đã sửa ${bz.issues.filter(x => x.fixed).length}/${bz.issues.length} lỗi`)}</span>${tier.bonus ? `<span class="chip ${tier.bonus > 0 ? 'ok' : 'bad'}">${tt('Bonus', 'Thưởng')} ${tier.bonus > 0 ? '+' : '−'}${Math.abs(tier.bonus * 100)}%</span>` : ''}${first && tier.rep ? `<span class="chip ${tier.rep > 0 ? 'ok' : 'bad'}">${tt('Reputation', 'Uy tín')} ${tier.rep > 0 ? '+' : '−'}${Math.abs(tier.rep)}</span>` : ''}</div></div></div></section>
+        <section class="impact full ${tier.id === 'good' || tier.id === 'ok' ? 'good' : ''}"><div class="imtop"><div>${Impact.scene(hp, c.color, c.short)}</div><div><div class="small muted">${tt('One year later', 'Một năm sau')}</div><h2 style="margin:2px 0 8px">${esc(c.short)}: ${t(tier.name)}</h2><p>${t(tier.year)}</p><div class="row" style="gap:6px"><span class="chip">${!bz.issues.length ? tt('No errors in the file', 'Hồ sơ không có lỗi') : tt(`${bz.issues.filter(x => x.fixed).length} of ${bz.issues.length} errors corrected`, `Đã sửa ${bz.issues.filter(x => x.fixed).length}/${bz.issues.length} lỗi`)}</span>${Impact.paid(bz) ? `<span class="chip bad">${tt(`Fines and losses ${cashShort(Impact.paid(bz))}`, `Phạt và thiệt hại ${cashShort(Impact.paid(bz))}`)}</span>` : ''}${tier.bonus ? `<span class="chip ${tier.bonus > 0 ? 'ok' : 'bad'}">${tt('Bonus', 'Thưởng')} ${tier.bonus > 0 ? '+' : '−'}${Math.abs(tier.bonus * 100)}%</span>` : ''}${first && tier.rep ? `<span class="chip ${tier.rep > 0 ? 'ok' : 'bad'}">${tt('Reputation', 'Uy tín')} ${tier.rep > 0 ? '+' : '−'}${Math.abs(tier.rep)}</span>` : ''}</div></div></div></section>
         <div class="reply" style="margin-top:18px">${avatar(P.mai.av, 44)}<div><b>${tt(`Performance review: ${rating[0]}`, `Đánh giá hiệu suất: ${rating[1]}`)}</b><div class="small">${acc >= 85 ? tt('Excellent technical work. The client asked for you by name next year.', 'Công việc chuyên môn xuất sắc. Khách hàng muốn bạn tiếp tục năm sau.') : acc >= 65 ? tt('Solid work. Use your review notes to close the gaps.', 'Làm tốt. Dùng ghi chú rà soát để lấp các lỗ hổng.') : tt('We got there, but your review notes need attention before the next client.', 'Cuối cùng cũng xong, nhưng em cần xem lại ghi chú rà soát trước khách hàng tiếp theo.')}</div></div></div>
         <div class="row" style="margin-top:16px"><button class="btn acc" data-a="go" data-s="clients">${tt('Client portfolio', 'Danh mục khách hàng')}</button><button class="btn ghost" data-a="go" data-s="notes">${tt('Review notes', 'Ghi chú rà soát')}</button></div>`);
     } else {
