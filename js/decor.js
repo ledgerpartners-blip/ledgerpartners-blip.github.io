@@ -31,12 +31,6 @@
     I('neon', 'wall', 230, '"BALANCED" neon sign', 'Đèn neon "BALANCED"', 'Lights up the hall.', 'Làm sáng cả hành lang.'),
     I('clocks', 'wall', 250, 'World clocks', 'Đồng hồ thế giới', 'Hanoi, London and New York.', 'Hà Nội, London và New York.'),
     I('ticker', 'wall', 430, 'Market ticker TV', 'TV bảng giá', 'Shares go up. Usually.', 'Giá cổ phiếu tăng. Thường là vậy.'),
-    /* upgrades: they also help at work */
-    I('dual', 'up', 420, 'Second monitor', 'Màn hình thứ hai', 'Calculations and journals take 30 minutes less.', 'Bài tính và bút toán tốn ít hơn 30 phút.'),
-    I('chair', 'up', 340, 'Executive chair', 'Ghế giám đốc', 'Your first mistake each day does not upset the client.', 'Lỗi đầu tiên mỗi ngày không làm khách hàng phật ý.'),
-    I('flowers', 'up', 260, 'Reception flowers', 'Hoa lễ tân', 'New clients start with 5 more satisfaction.', 'Khách hàng mới bắt đầu với mức hài lòng cao hơn 5.'),
-    I('barista', 'up', 560, 'Barista machine', 'Máy pha barista', 'The coffee-break challenge pays $8 a point instead of $5.', 'Thử thách giờ giải lao trả $8 mỗi điểm thay vì $5.'),
-    I('prolib', 'up', 480, 'IFRS online library', 'Thư viện IFRS trực tuyến', 'One free technical desk voucher with each new client.', 'Tặng một phiếu hỏi kỹ thuật với mỗi khách hàng mới.'),
     /* colours: once bought, switch as often as you like */
     I('a-oak', 'theme', 280, 'Oak floor', 'Sàn gỗ sồi', 'Audit room', 'Phòng kiểm toán', { of: 'audit', kindOf: 'wood', col: '#c08f5c' }),
     I('a-forest', 'theme', 220, 'Forest carpet', 'Thảm xanh rừng', 'Audit room', 'Phòng kiểm toán', { of: 'audit', kindOf: 'carpet', col: '#7fa08a' }),
@@ -72,7 +66,9 @@
   ];
   const find = id => items.find(i => i.id === id);
   const comfort = i => (i.kind === 'treat' ? 0 : Math.max(1, Math.round(i.price / 55)));
-  window.SHOP = { items, slots, levels, find, comfort };
+  /* better things open as the office grows: the office level (1 to 5) needed before one can be bought */
+  const need = i => (i.kind === 'treat' || i.price <= 150 ? 1 : i.price <= 300 ? 2 : i.price <= 600 ? 3 : 4);
+  window.SHOP = { items, slots, levels, find, comfort, need };
 
   /* ---------- drawings ---------- */
   window.DECOR = function (D) {

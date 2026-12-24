@@ -145,7 +145,8 @@
   IM.fines = F;
   /* the fine for one error, and what the firm takes from your pay for the rework */
   IM.fine = x => { const l = F[x.topic] || F.A1, f = l[x.v % l.length]; return { amount: Math.round(f[0] * (x.k || 1)) * 1000, name: T(f[1], f[2]) }; };
-  IM.share = x => ((x.k || 1) < 1 ? 20 : (x.k || 1) > 1 ? 50 : 35);
+  IM.cut = 0; /* a better archive makes the penalty smaller, in percent */
+  IM.share = x => Math.round(((x.k || 1) < 1 ? 20 : (x.k || 1) > 1 ? 50 : 35) * (1 - IM.cut / 100));
   IM.snap = b => ({ inv: b.inv, bank: b.bank, reg: b.reg, cash: b.cash });
   IM.paid = b => b.issues.reduce((n, x) => n + (x.paid || 0), 0);
 

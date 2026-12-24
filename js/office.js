@@ -19,7 +19,7 @@
     v: 1, name: '', av: { skin: '#f3cdb0', hair: '#1f1713', style: 'messy', shirt: '#1c1c22', outfit: 'hoodie', earring: true }, lang: 'both', sound: true, onboarded: false,
     xp: 0, cash: 150, day: 1, clock: 0, active: null, eng: {}, inbox: [], chat: [], seq: 1,
     items: { hint: 2, senior: 2 }, review: {}, ts: {}, ach: {}, cardsSeen: {}, endings: {}, lq: null, exam: null, longBest: {}, extra: [], papers: [],
-    office: { own: [], place: {}, theme: {} },
+    office: { own: [], place: {}, theme: {}, st: {} },
     story: { rep: G.STORY_START.rep, rel: G.STORY_START.rel, choices: {}, flags: {} },
     cnt: { tasks: 0, right: 0, streak: 0, maxStreak: 0, je: 0, reviewed: 0, meetings: 0 }, best: { blitz: 0 },
     today: { tasks: 0, right: 0, mins: 0, earned: 0, sat: 0 }, pendingCall: null
@@ -28,7 +28,11 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.v === 1) { const d = DEF(); for (const k in d) if (s[k] == null) s[k] = d[k]; ['items', 'cnt', 'best', 'story', 'today', 'office'].forEach(k => { s[k] = Object.assign(d[k], s[k]); }); return s; }
+      if (s && s.v === 1) {
+        const d = DEF(), o = s.office || {};
+        if (!o.st && s.onboarded) o.st = UPG.fromOld(o.own || []);
+        if (o.own) o.own = o.own.filter(i => !UPG.old.includes(i)); s.office = o;
+        for (const k in d) if (s[k] == null) s[k] = d[k]; ['items', 'cnt', 'best', 'story', 'today', 'office'].forEach(k => { s[k] = Object.assign(d[k], s[k]); }); return s; }
     } catch (e) { /* ignore */ }
     return DEF();
   }
@@ -57,6 +61,7 @@
   const avOf = id => (id === 'me' ? meAv() : P[id].av);
   const logo = (c, s = 44) => `<div class="logo-c" style="background:${c.color};width:${s}px;height:${s}px;font-size:${Math.round(s / 3)}px">${c.mark}</div>`;
   const ICON = {
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',
     home: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     inbox: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
@@ -136,6 +141,8 @@
     ['deco', ['Making it home', 'Như ở nhà'], ['Buy your first thing for the office', 'Mua món đồ đầu tiên cho văn phòng']],
     ['pet', ['Chief morale officer', 'Trưởng phòng tinh thần'], ['Bring Coupon the corgi to work', 'Đưa chó corgi Coupon đến công ty']],
     ['rescue', ['Company doctor', 'Bác sĩ doanh nghiệp'], ['Sign off a client that will be thriving a year later', 'Ký hồ sơ cho một công ty phát triển tốt sau một năm']],
+    ['build', ['First upgrade', 'Nâng cấp đầu tiên'], ['Take one part of the office up a level', 'Nâng một khu trong văn phòng lên một cấp']],
+    ['builtall', ['Built it all', 'Xây trọn vẹn'], ['Take all seven areas to level 5', 'Nâng cả bảy khu lên cấp 5']],
     ['dream', ['Dream office', 'Văn phòng trong mơ'], ['Reach the top office level', 'Đạt cấp văn phòng cao nhất']]
   ].map(a => [a[0], FR.L(a[1]), FR.L(a[2])]);
   function unlock(id) {
@@ -391,8 +398,8 @@
     if (!clientOpen(c)) return toast(tt('Complete the previous client first.', 'Hãy hoàn thành khách hàng trước đó.'));
     if (S.active === cid) return go('inbox');
     const prev = S.eng[cid] || {};
-    if (has('prolib')) S.items.hint++;
-    S.eng[cid] = { day: 1, sat: has('flowers') ? 65 : 60, done: 0, right: 0, used: prev.used || [], stars: prev.stars || 0, meet: 0 };
+    S.items.hint += perk('library', 'hint');
+    S.eng[cid] = { day: 1, sat: perk('reception', 'sat'), done: 0, right: 0, used: prev.used || [], stars: prev.stars || 0, meet: 0 };
     S.active = cid;
     pushChat('mai', { en: `You're on ${c.name} this week. ${c.brief.en}`, vi: `Tuần này em làm ${c.name}. ${c.brief.vi}` });
     startDay(); save(); go('home'); World.arriveAtWork();
@@ -475,7 +482,7 @@
   }
   function refreshBar() {
     const b = document.querySelector('header.bar'), d = document.querySelector('nav.dock');
-    if (b) b.outerHTML = barHTML(); if (d) d.outerHTML = dockHTML();
+    if (b) b.outerHTML = barHTML(); if (d) d.outerHTML = dockHTML(); if ($('#stage')) syncUps();
     updateWorld();
   }
   CBE.init({ t: x => t(x), tt, ot, esc, lang: () => S.lang, toggleLang: () => { S.lang = S.lang === 'both' ? 'en' : 'both'; save(); document.body.classList.toggle('lang-en', S.lang === 'en'); } });
@@ -623,7 +630,7 @@
         <button class="btn ${list.length ? 'ghost' : 'acc'} sm" data-a="endDay">${tt('End the day', 'Kết thúc ngày')}</button>`
       : nx ? `<p class="small">${tt(`A new client is waiting: ${nx.name}. Meet them at Reception.`, `Có khách hàng mới: ${nx.name}. Ra lễ tân để gặp.`)}</p><button class="btn acc sm" data-a="nav" data-s="clients">${tt('Walk to Reception', 'Đi ra lễ tân')}</button>`
         : `<p class="small">${tt('All six story clients are signed off. Open Clients and press "Generate a client" for new work.', 'Đã ký đủ sáu khách hàng cốt truyện. Mở Clients và bấm "Generate a client" để có việc mới.')}</p><button class="btn acc sm" data-a="nav" data-s="clients">${tt('Go to Clients', 'Mở Clients')}</button>`}
-        <button class="btn ghost sm decobtn" data-a="decoStart">${tt('Decorate the office', 'Trang trí văn phòng')} · ${tt(`level ${levelIdx() + 1}`, `cấp ${levelIdx() + 1}`)}</button>
+        <div class="hudoffice"><button class="btn sm" data-a="upAll">${tt(`Upgrade · level ${levelIdx() + 1}`, `Nâng cấp · cấp ${levelIdx() + 1}`)}</button><button class="btn ghost sm" data-a="decoStart">${tt('Decorate', 'Trang trí')}</button></div>
         <p class="tiny muted hudtip" ${S.day > 1 ? 'hidden' : ''}>${tt('Click a room or a colleague to walk there. Arrow keys / WASD move, Enter interacts, Space skips the walk.', 'Bấm vào phòng hoặc đồng nghiệp để đi tới. Phím mũi tên / WASD để đi, Enter để tương tác, Space để đến ngay.')}</p>
       </div></section>`;
     World.setInset(closed ? 0 : 310);
@@ -780,9 +787,9 @@
   function finishMail(m, ok) {
     const c = client(m.cid), e = S.eng[m.cid], resp = readRespSafe(m.inst);
     m.status = 'done'; m.ok = ok; m.resp = resp; delete m.cells; delete m.fmt; delete m.book; delete m.scratch;
-    const desk = m.kind === 'calc' || m.kind === 'post', calm = !ok && has('chair') && !S.today.calm;
-    const mins = Math.max(30, m.hours * 60 - (desk && has('dual') ? 30 : 0)) + (ok ? 0 : 60), xp = Math.round((ok ? (desk ? 30 : 20) : 5) * (S.office.boba === S.day ? 1.25 : 1)), cash = ok ? pay(40) : 0, sat = (ok ? 3 : calm ? 0 : -3) - (m.overdue ? 1 : 0);
-    if (calm) S.today.calm = true;
+    const desk = m.kind === 'calc' || m.kind === 'post', calm = !ok && (+S.today.calm || 0) < perk('chair', 'free');
+    const mins = Math.max(30, m.hours * 60 - (desk ? perk('desk', 'mins') : 0)) + (ok ? 0 : 60), xp = Math.round((ok ? (desk ? 30 : 20) : 5) * (S.office.boba === S.day ? 1.25 : 1) * (1 + perk('library', 'xp') / 100)), cash = ok ? pay(40) : 0, sat = (ok ? 3 : calm ? 0 : -perk('chair', 'loss')) - (m.overdue ? 1 : 0);
+    if (calm) S.today.calm = (+S.today.calm || 0) + 1;
     S.clock += mins; S.today.mins += mins; S.today.tasks++; if (ok) S.today.right++; S.today.earned += cash; S.today.sat += sat;
     if (e) { e.done++; if (ok) e.right++; e.sat = Math.max(0, Math.min(100, e.sat + sat)); }
     let hitR = null; if (e) { if (ok) Impact.right(e); else hitR = takeHit(c, e, m.inst, resp, { mail: m.id, rawId: m.raw.id }); }
@@ -909,7 +916,7 @@
       const bz = Impact.biz(e), hp = Impact.health(bz), tier = Impact.tier(hp), first = !c.gen && !e.stars;
       e.stars = Math.max(e.stars || 0, stars); e.sat = Math.min(100, e.sat + 10); e.out = tier.id; S.news = null;
       if (first) S.story.rep = Math.max(0, Math.min(100, S.story.rep + tier.rep));
-      const bonus = Math.round(pay(600) * (1 + tier.bonus)); S.active = null; S.cash += bonus; addXP(150 + 30 * M.right);
+      const bonus = Math.round(pay(600) * (1 + tier.bonus) * (1 + perk('meeting', 'sign') / 100)); S.active = null; S.cash += bonus; addXP(150 + 30 * M.right);
       if (M.right === 5) unlock('perfect'); if (tier.id === 'good') unlock('rescue');
       const next = c.gen ? null : G.clients[G.clients.indexOf(c) + 1];
       const after = c.gen ? { en: 'You can generate another client in Clients.', vi: 'Bạn có thể tạo khách hàng khác trong mục Clients.' } : next ? { en: `Next up: ${next.name}.`, vi: `Tiếp theo: ${next.name}.` } : { en: 'All six files are closed. The final exam is open in the Training centre.', vi: 'Cả sáu hồ sơ đã đóng. Kỳ thi cuối đã mở ở Trung tâm đào tạo.' };
@@ -1229,7 +1236,7 @@
       const b = $('#zbar'), l = $('#zt'); if (b) b.style.width = Math.max(0, Z.left / 90 * 100) + '%'; if (l) l.textContent = Math.max(0, Math.ceil(Z.left)) + 's';
       if (Z.left <= 0) {
         clearInterval(zTimer); Z.over = true; const sc = Z.score; Z = null;
-        const best = sc > S.best.blitz; if (best) S.best.blitz = sc; if (sc >= 15) unlock('blitz15'); const won = pay(sc * (has('barista') ? 8 : 5)); S.cash += won; addXP(sc * 3); save(); SFX.win();
+        const best = sc > S.best.blitz; if (best) S.best.blitz = sc; if (sc >= 15) unlock('blitz15'); const won = pay(sc * perk('coffee', 'coffee')); S.cash += won; addXP(sc * 3); save(); SFX.win();
         $('#view').innerHTML = winHTML(tt('Time!', 'Hết giờ!'), `<div style="text-align:center"><div class="num" style="font-size:64px;font-weight:700">${sc}</div><p>${best ? tt('New personal best!', 'Kỷ lục mới!') : tt(`Best: ${S.best.blitz}`, `Kỷ lục: ${S.best.blitz}`)} · +${money(won)}</p><button class="btn acc" data-a="startBlitz">${tt('Again', 'Chơi lại')}</button> <button class="btn ghost" data-a="go" data-s="train">${tt('Back', 'Quay lại')}</button></div>`);
       }
     }, 200);
@@ -1240,21 +1247,32 @@
   const O = () => S.office, owns = id => O().own.includes(id), slotOf = id => Object.keys(O().place).find(k => O().place[k] === id);
   const stands = it => ['floor', 'big', 'wall'].includes(it.kind);
   const inUse = it => (stands(it) ? !!slotOf(it.id) : owns(it.id));
-  const comfort = () => SHOP.items.reduce((n, it) => n + (inUse(it) ? SHOP.comfort(it) : 0), 0);
+  const comfort = () => SHOP.items.reduce((n, it) => n + (inUse(it) ? SHOP.comfort(it) : 0), 0) + UPG.stations.reduce((n, s) => n + UPG.comfort[lvOf(s.id)], 0);
+  /* stations go up one level at a time, each at most once a day, with two builders' jobs a day for the whole office */
+  const lvOf = id => Math.max(1, Math.min(UPG.MAX, O().st[id] || 1)), perk = (id, k) => UPG.val[k][lvOf(id)];
+  const jobKey = () => `${S.day}:${S.active || ''}`, jobs = () => (O().jobs && O().jobs.k === jobKey() ? O().jobs.l : []), jobsLeft = () => Math.max(0, UPG.JOBS - jobs().length);
+  function upState(s) {
+    const lv = lvOf(s.id), next = lv + 1; if (lv >= UPG.MAX) return { lv, top: true };
+    const price = s.price[next], need = UPG.need[next];
+    return { lv, next, price, need, locked: levelIdx() + 1 < need, done: jobs().includes(s.id), full: !jobsLeft(), poor: S.cash < price };
+  }
+  const canUp = s => { const u = upState(s); return !u.top && !u.locked && !u.done && !u.full && !u.poor; };
+  const locked = it => levelIdx() + 1 < SHOP.need(it);
+  const lvName = n => t(SHOP.levels[n - 1].name);
+  function syncUps() { World.setUps(UPG.stations.filter(canUp).map(s => s.id), id => upModal(id)); }
   const levelIdx = () => { const c = comfort(); let i = 0; SHOP.levels.forEach((l, k) => { if (c >= l.at) i = k; }); return i; };
   /* every payment grows with the office level */
   const pay = n => Math.round(n * (1 + SHOP.levels[levelIdx()].bonus / 100));
-  const has = id => owns(id);
   function syncDecor() {
-    const up = {}; SHOP.items.forEach(i => { if (i.kind === 'up' && owns(i.id)) up[i.id] = 1; });
-    World.setDecor({ place: O().place, up, theme: O().theme, dog: owns('dog'), trophies: Object.values(S.eng).filter(e => e.stars).length });
+    const st = {}; UPG.stations.forEach(s => { st[s.id] = lvOf(s.id); }); Impact.cut = perk('archive', 'cut'); syncUps();
+    World.setDecor({ place: O().place, st, theme: O().theme, dog: owns('dog'), trophies: Object.values(S.eng).filter(e => e.stars).length });
   }
   function levelCheck(before) {
-    const now = levelIdx(); if (now <= before) return;
-    const l = SHOP.levels[now]; SFX.win(); World.confetti(); if (now === SHOP.levels.length - 1) unlock('dream');
+    const now = levelIdx(); if (now === SHOP.levels.length - 1) unlock('dream'); if (now <= before) return;
+    const l = SHOP.levels[now]; SFX.win(); World.confetti();
     toast(`<b>${tt(`Office level ${now + 1}: ${l.name.en}`, `Văn phòng cấp ${now + 1}: ${l.name.vi}`)}</b>${tt(`All pay is now ${l.bonus}% higher.`, `Mọi khoản thu nhập tăng ${l.bonus}%.`)}`);
   }
-  const CATS = [['floor', 'Plants & furniture', 'Cây và nội thất'], ['big', 'Large pieces', 'Đồ lớn'], ['wall', 'On the wall', 'Treo tường'], ['up', 'Upgrades', 'Nâng cấp'], ['theme', 'Floors & walls', 'Sàn và tường'], ['pet', 'Pets', 'Thú cưng'], ['treat', 'Treats', 'Đãi cả nhóm']];
+  const CATS = [['up', 'Upgrades', 'Nâng cấp'], ['floor', 'Plants & furniture', 'Cây và nội thất'], ['big', 'Large pieces', 'Đồ lớn'], ['wall', 'On the wall', 'Treo tường'], ['theme', 'Floors & walls', 'Sàn và tường'], ['pet', 'Pets', 'Thú cưng'], ['treat', 'Treats', 'Đãi cả nhóm']];
   const catOf = it => (it.pet ? 'pet' : it.kind);
   const pics = {}, pic = it => pics[it.id] || (pics[it.id] = World.preview(it));
   const PARTS = { audit: 'a-', hall: 'h-', wall: 'w-', cat: 'c-' };
@@ -1262,29 +1280,55 @@
     const own = owns(it.id), used = inUse(it), poor = S.cash < it.price, on = it.of && O().theme[it.of] === it.id;
     let act;
     if (it.kind === 'treat') { const had = O()[it.id] === S.day; act = `<button class="btn sm ${had ? 'ghost' : 'acc'}" data-a="shopBuy" data-id="${it.id}" ${had || poor || (it.id === 'pizza' && !S.active) ? 'disabled' : ''}>${had ? tt('Enjoyed today', 'Hôm nay đã đãi') : it.id === 'pizza' && !S.active ? tt('Needs a client', 'Cần có khách hàng') : money(it.price)}</button>`; }
+    else if (!own && locked(it)) act = `<span class="lock">${icon('lock')}<span>${tt(`Opens at office level ${SHOP.need(it)}`, `Mở khi văn phòng đạt cấp ${SHOP.need(it)}`)}</span></span>`;
     else if (!own) act = `<button class="btn sm acc" data-a="shopBuy" data-id="${it.id}" ${poor ? 'disabled' : ''}>${tt(`Buy · ${money(it.price)}`, `Mua · ${money(it.price)}`)}</button>`;
     else if (stands(it)) act = used ? `<button class="btn sm ghost" data-a="decoStart" data-id="${it.id}">${tt('Move', 'Di chuyển')}</button><button class="btn sm ghost" data-a="shopStore" data-id="${it.id}">${tt('Put away', 'Cất đi')}</button>` : `<button class="btn sm" data-a="decoStart" data-id="${it.id}">${tt('Place it', 'Đặt ra')}</button>`;
     else if (it.of) act = `<button class="btn sm ${on ? 'ghost' : ''}" data-a="shopTheme" data-id="${it.id}" aria-pressed="${!!on}">${on ? tt('In use · undo', 'Đang dùng · bỏ') : tt('Use it', 'Dùng')}</button>`;
-    else act = `<span class="chip ok">${tt('Installed', 'Đã lắp')}</span>`;
-    return `<div class="shopitem${own ? ' own' : ''}"><img src="${pic(it)}" alt="" width="96" height="84"><div class="grow"><b>${t(it.name)}</b><div class="small muted">${t(it.note)}</div>
-      <div class="row shopact">${act}${it.kind === 'treat' ? '' : `<span class="tiny muted" title="Comfort">+${SHOP.comfort(it)} ${tt('comfort', 'tiện nghi')}</span>`}${!own && poor && it.kind !== 'treat' ? `<span class="tiny muted">${tt(`${money(it.price - S.cash)} to go`, `còn thiếu ${money(it.price - S.cash)}`)}</span>` : ''}</div></div></div>`;
+    else act = `<span class="chip ok">${tt('At home here', 'Đã về văn phòng')}</span>`;
+    return `<div class="shopitem${own ? ' own' : locked(it) ? ' locked' : ''}"><img src="${pic(it)}" alt="" width="96" height="84"><div class="grow"><b>${t(it.name)}</b><div class="small muted">${t(it.note)}</div>
+      <div class="row shopact">${act}${it.kind === 'treat' ? '' : `<span class="tiny muted" title="Comfort">+${SHOP.comfort(it)} ${tt('comfort', 'tiện nghi')}</span>`}${!own && poor && !locked(it) && it.kind !== 'treat' ? `<span class="tiny muted">${tt(`${money(it.price - S.cash)} to go`, `còn thiếu ${money(it.price - S.cash)}`)}</span>` : ''}</div></div></div>`;
+  }
+  const upPics = {}, upPic = (id, lv) => upPics[id + lv] || (upPics[id + lv] = World.preview({ kind: 'st', id, lv }));
+  const lvDots = lv => `<span class="lvdots" aria-label="Level ${lv} of ${UPG.MAX}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
+  function upCard(s) {
+    const u = upState(s), side = (lv, tag) => `<div class="upside"><img src="${upPic(s.id, lv)}" alt="" width="96" height="84"><div class="tiny muted">${tag}</div><b class="small">${t(s.levels[lv])}</b></div>`;
+    const why = u.top ? '' : u.locked ? `<span class="lock">${icon('lock')}<span>${tt(`Level ${u.next} opens at office level ${u.need}`, `Cấp ${u.next} mở khi văn phòng đạt cấp ${u.need}`)}</span></span>`
+      : u.done ? `<span class="small muted">${tt('Upgraded today. The next step can start tomorrow.', 'Hôm nay đã nâng cấp. Mai mới làm bước tiếp theo được.')}</span>`
+      : u.full ? `<span class="small muted">${tt('The builders are done for today.', 'Thợ đã làm hết việc hôm nay.')}</span>`
+      : `<button class="btn acc" data-a="upBuy" data-id="${s.id}" ${u.poor ? 'disabled' : ''}>${tt(`Upgrade to level ${u.next} · ${money(u.price)}`, `Lên cấp ${u.next} · ${money(u.price)}`)}</button>${u.poor ? `<span class="tiny muted">${tt(`${money(u.price - S.cash)} to go`, `còn thiếu ${money(u.price - S.cash)}`)}</span>` : ''}`;
+    return `<section class="upcard${u.top ? ' top' : ''}"><div class="row"><h3 class="grow">${t(s.name)}</h3>${lvDots(u.lv)}<b class="small num">${u.lv}/${UPG.MAX}</b></div>
+      <div class="uppair">${side(u.lv, tt('Now', 'Hiện tại'))}${u.top ? '' : `<span class="uparrow" aria-hidden="true">→</span>${side(u.next, tt('Next step', 'Bước tiếp theo'))}`}</div>
+      <div class="upfx small"><div><span class="muted">${tt('Now:', 'Hiện tại:')}</span> ${t(s.fx(u.lv))}</div>${u.top ? '' : `<div><b>${tt('Next:', 'Tiếp theo:')}</b> ${t(s.fx(u.next))}</div>`}</div>
+      <div class="row upact">${u.top ? `<span class="chip ok">${tt('Top level', 'Cấp cao nhất')}</span>` : why}</div></section>`;
+  }
+  function upModal(id) { modal(`${upCard(UPG.find(id))}<div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn ghost" data-a="upAll">${tt('All upgrades', 'Xem tất cả')}</button><button class="btn ghost" data-a="close">${tt('Close', 'Đóng')}</button></div>`); }
+  const UPSAY = { desk: ['linh', 'New desk day! Jealous.', 'Bàn mới kìa! Ghen tị ghê.'], chair: ['david', 'Sit up straight in that one.', 'Ngồi ghế đó nhớ thẳng lưng nhé.'], coffee: ['linh', 'Is that better coffee I smell?', 'Mùi cà phê ngon hơn hẳn!'], reception: ['front', 'My new desk! Visitors will love it.', 'Quầy mới của mình! Khách sẽ thích lắm.'], library: ['mai', 'Now nobody can say they could not find the standard.', 'Giờ hết ai nói là không tìm thấy chuẩn mực nhé.'], meeting: ['hale', 'The committee will be impressed.', 'Ủy ban sẽ ấn tượng đấy.'], archive: ['mai', 'I can find last year’s file in seconds.', 'Chị tìm hồ sơ năm ngoái trong vài giây.'] };
+  function upBuy(id) {
+    const s = UPG.find(id); if (!s || !canUp(s)) return;
+    const before = levelIdx(), lv = lvOf(id) + 1; S.cash -= s.price[lv]; O().st[id] = lv; O().jobs = { k: jobKey(), l: jobs().concat(id) }; save(); closeModal(); go('home');
+    World.setUps([], null); const hit = () => beep([[190, .06, 'square'], [150, .07, 'square']]); hit(); [450, 900, 1300].forEach(ms => setTimeout(hit, ms));
+    World.build(id, () => {
+      syncDecor(); SFX.win(); unlock('build'); if (UPG.stations.every(x => lvOf(x.id) === UPG.MAX)) unlock('builtall'); refreshBar();
+      toast(`<b>${tt(`${s.name.en} · level ${lv}`, `${s.name.vi} · cấp ${lv}`)}</b>${tt(`${s.levels[lv].en}. ${s.fx(lv).en}`, `${s.levels[lv].vi}. ${s.fx(lv).vi}`)}`); levelCheck(before);
+      const q = UPSAY[id]; if (World.visible(q[0])) setTimeout(() => World.say(q[0], { en: q[1], vi: q[2] }), 700);
+    });
   }
   V.shop = function () {
-    const cat = ui.shop || 'floor', c = comfort(), li = levelIdx(), l = SHOP.levels[li], nx = SHOP.levels[li + 1], from = l.at, to = nx ? nx.at : c;
+    const cat = ui.shop || 'up', c = comfort(), li = levelIdx(), l = SHOP.levels[li], nx = SHOP.levels[li + 1], from = l.at, to = nx ? nx.at : c;
     $('#view').innerHTML = winHTML(tt('Office shop', 'Cửa hàng văn phòng'), `
       <div class="shoptop card"><div class="grow"><div class="tiny muted">${tt(`Office level ${li + 1} of ${SHOP.levels.length}`, `Văn phòng cấp ${li + 1}/${SHOP.levels.length}`)}</div><h2 style="margin:2px 0 6px">${t(l.name)}</h2>
         <div class="meter acc"><div style="width:${nx ? Math.round((c - from) / (to - from) * 100) : 100}%"></div></div>
         <div class="small" style="margin-top:6px">${nx ? tt(`${c} comfort. ${nx.at - c} more for "${nx.name.en}".`, `${c} điểm tiện nghi. Thêm ${nx.at - c} điểm để lên "${nx.name.vi}".`) : tt(`${c} comfort. This is the top level.`, `${c} điểm tiện nghi. Đây là cấp cao nhất.`)} ${tt(`Pay bonus now: <b>${l.bonus}%</b>`, `Thưởng thu nhập hiện tại: ${l.bonus}%`)}</div></div>
         <div class="shopcash"><div class="tiny muted">${tt('Your cash', 'Tiền của bạn')}</div><b class="num">${money(S.cash)}</b><button class="btn sm" data-a="decoStart">${tt('Decorate the office', 'Trang trí văn phòng')}</button></div></div>
       <div class="shoptabs" role="tablist">${CATS.map(k => `<button role="tab" aria-selected="${cat === k[0]}" class="${cat === k[0] ? 'on' : ''}" data-a="shopCat" data-c="${k[0]}">${tt(k[1], k[2])}</button>`).join('')}</div>
-      <div class="shopgrid">${SHOP.items.filter(i => catOf(i) === cat).map(shopCard).join('')}</div>
+      ${cat === 'up' ? `<p class="small upnote">${tt(`One level at a time. The builders have <b>${jobsLeft()} of ${UPG.JOBS}</b> jobs left today, and each area can go up once a day.`, `Lên từng cấp một. Hôm nay thợ còn nhận ${jobsLeft()}/${UPG.JOBS} việc, mỗi khu lên tối đa một cấp mỗi ngày.`)}</p><div class="upgrid">${UPG.stations.map(upCard).join('')}</div>` : `<div class="shopgrid">${SHOP.items.filter(i => catOf(i) === cat).sort((a, b) => SHOP.need(a) - SHOP.need(b)).map(shopCard).join('')}</div>`}
       ${stands({ kind: cat }) ? `<p class="small muted">${tt('Comfort counts once a piece is out in the office, not in storage.', 'Điểm tiện nghi chỉ tính khi đồ đã được đặt ra, không tính đồ đang cất.')}</p>` : ''}`);
     const tabs = document.querySelector('.shoptabs'), on = tabs.querySelector('.on'); tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - 20;
   };
   const PRAISE = [['linh', 'Ooh, that looks lovely there!', 'Ồ, đặt ở đó đẹp ghê!'], ['mai', 'Nice touch. Clients will notice.', 'Tinh tế đấy. Khách sẽ để ý cho xem.'], ['david', 'Capitalise it or expense it?', 'Ghi tài sản hay chi phí đây?'], ['front', 'Visitors already asked about it!', 'Khách vừa hỏi về món đó đấy!'], ['hale', 'Tasteful. Keep the receipt.', 'Có gu đấy. Nhớ giữ hóa đơn.']];
   function praise() { const l = PRAISE.filter(p => World.visible(p[0])), p = l.length && U.pick(l); if (p) World.say(p[0], { en: p[1], vi: p[2] }); }
   function shopBuy(id) {
-    const it = SHOP.find(id); if (!it || S.cash < it.price) return;
+    const it = SHOP.find(id); if (!it || S.cash < it.price || (!owns(id) && locked(it))) return;
     const before = levelIdx();
     if (it.kind === 'treat') {
       if (O()[id] === S.day || (id === 'pizza' && !S.active)) return;
@@ -1321,7 +1365,7 @@
     const sl = SHOP.slots[slot], cur = O().place[slot];
     if (placing) return putAt(slot, placing);
     const fits = SHOP.items.filter(i => i.kind === sl.kind && i.id !== cur), mine = fits.filter(i => owns(i.id) && !slotOf(i.id)), shop = fits.filter(i => !owns(i.id));
-    const pickBtn = (i, buy) => `<button class="slotpick" data-a="slotPut" data-slot="${slot}" data-id="${i.id}" ${buy && S.cash < i.price ? 'disabled' : ''}><img src="${pic(i)}" alt="" width="77" height="67"><b>${t(i.name)}</b><span class="small">${buy ? money(i.price) : tt('In storage', 'Trong kho')}</span></button>`;
+    const pickBtn = (i, buy) => `<button class="slotpick" data-a="slotPut" data-slot="${slot}" data-id="${i.id}" ${buy && (S.cash < i.price || locked(i)) ? 'disabled' : ''}><img src="${pic(i)}" alt="" width="77" height="67"><b>${t(i.name)}</b><span class="small">${buy ? (locked(i) ? tt(`Office level ${SHOP.need(i)}`, `Văn phòng cấp ${SHOP.need(i)}`) : money(i.price)) : tt('In storage', 'Trong kho')}</span></button>`;
     modal(`<div class="row"><h3 class="grow" style="margin:0">${cur ? t(SHOP.find(cur).name) : tt('What goes here?', 'Đặt gì ở đây?')}</h3><b class="num">${money(S.cash)}</b></div>
       ${cur ? `<div class="row" style="margin:10px 0"><button class="btn sm" data-a="decoStart" data-id="${cur}">${tt('Move it', 'Di chuyển')}</button><button class="btn sm ghost" data-a="shopStore" data-id="${cur}">${tt('Put away', 'Cất đi')}</button></div><p class="small muted">${tt('Or swap it for:', 'Hoặc đổi thành:')}</p>` : ''}
       <div class="slotgrid">${mine.map(i => pickBtn(i)).join('')}${shop.map(i => pickBtn(i, true)).join('')}</div>${mine.length + shop.length ? '' : `<p class="small">${tt('You already placed everything that fits here.', 'Bạn đã đặt hết đồ vừa chỗ này.')}</p>`}
@@ -1451,6 +1495,8 @@
     avshow: sel => { save(); const p = $('#avPrev'), b = $('#lookBox'), row = b && b.querySelector('.ready'), x = row ? row.scrollLeft : 0; if (p) p.innerHTML = lookPrev(); if (b) { b.innerHTML = lookInner(); b.querySelector('.ready').scrollLeft = x; const f = sel && b.querySelector(sel); if (f) f.focus({ preventScroll: true }); } },
     avready: d => { S.av = Object.assign({ eye: '#5a3420' }, READY[+d.i][2]); SFX.click && SFX.click(); H.avshow(`[data-a="avready"][data-i="${d.i}"]`); },
     avrandom: () => { const any = l => l[Math.floor(Math.random() * l.length)], maybe = p => Math.random() < p; S.av = { style: any(STYLES), hair: any(HAIRS), skin: any(SKINS), eye: any(EYES), shirt: any(SHIRTS), outfit: any(Faces.OUTFITS), hat: maybe(.6) ? any(Faces.HATS) : '', glasses: maybe(.25), earring: maybe(.35), beard: false }; H.avshow('[data-a="avrandom"]'); },
+    upBuy: d => upBuy(d.id),
+    upAll: () => { closeModal(); ui.shop = 'up'; go('shop'); },
     shopCat: d => { ui.shop = d.c; render(); },
     shopBuy: d => shopBuy(d.id),
     shopStore: d => { const k = slotOf(d.id); if (k) delete O().place[k]; save(); syncDecor(); closeModal(); render(); },
@@ -1458,7 +1504,7 @@
     decoStart: d => { closeModal(); decoStart(d.id); },
     decoEnd: () => decoEnd(),
     decoAuto: () => { const it = SHOP.find(placing), k = Object.keys(SHOP.slots).find(s => SHOP.slots[s].kind === it.kind && !O().place[s]); if (k) putAt(k, it.id); else toast(tt('No free place left. Tap a green pencil to swap.', 'Hết chỗ trống. Bấm bút xanh để đổi đồ.')); },
-    slotPut: d => { const it = SHOP.find(d.id); if (!owns(it.id)) { if (S.cash < it.price) return; S.cash -= it.price; O().own.push(it.id); unlock('deco'); } closeModal(); putAt(d.slot, it.id); refreshBar(); },
+    slotPut: d => { const it = SHOP.find(d.id); if (!owns(it.id)) { if (S.cash < it.price || locked(it)) return; S.cash -= it.price; O().own.push(it.id); unlock('deco'); } closeModal(); putAt(d.slot, it.id); refreshBar(); },
     avset: d => { S.av[d.k] = d.v; H.avshow(`[data-a="avset"][data-k="${d.k}"][data-v="${d.v}"]`); },
     startJob: () => {
       const n = ($('#nameIn').value || '').trim(); if (!n) return toast(tt('Please enter your name.', 'Hãy nhập tên của bạn.'));
