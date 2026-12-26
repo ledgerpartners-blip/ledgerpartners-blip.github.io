@@ -73,7 +73,7 @@
         ${spec.end ? `<div class="cbe-time">${tt('Time remaining', 'Còn lại')} <b id="cbeClock">${clock(left())}</b></div>` : ''}
         ${spec.practice ? '' : `<div class="cbe-num">${tt(`Question ${spec.i + 1} of ${n}`, `Câu ${spec.i + 1}/${n}`)}</div>
         <button class="cb flag ${it.flag ? 'on' : ''}" data-c="flag" aria-pressed="${!!it.flag}">⚑ ${tt('Flag for review', 'Cắm cờ')}</button>`}</header>
-      <div class="cbe-tools">${btn('calc', tt('Calculator', 'Máy tính'))}${btn('pad', tt('Scratch pad', 'Giấy nháp'))}${btn('lang', env.lang() === 'en' ? 'EN' : 'EN + VI')}<span class="grow"></span>${btn('exit', spec.work ? tt('Back', 'Quay lại') : tt('Save and exit', 'Lưu và thoát'))}</div>
+      <div class="cbe-tools">${btn('calc', tt('Calculator', 'Máy tính'))}${btn('pad', tt('Scratch pad', 'Giấy nháp'))}${btn('lang', { en: 'EN', both: 'EN + VI', tap: 'Tap VI' }[env.lang()])}<span class="grow"></span>${btn('exit', spec.work ? tt('Back', 'Quay lại') : tt('Save and exit', 'Lưu và thoát'))}</div>
       ${single ? '' : `<div class="cbe-panes">${['q', 'a'].map(p => `<button data-c="pane" data-v="${p}" class="${ui.pane === p ? 'on' : ''}">${p === 'q' ? tt('Question', 'Đề bài') : tt('Answer', 'Trả lời')}</button>`).join('')}</div>`}
       <main class="cbe-main ${single ? 'single' : ''}" data-pane="${ui.pane}" style="--split:${ui.split}%">
         ${single ? '' : `<section class="cbe-left">${spec.work ? `<div class="cbe-scroll">${spec.work.html}<div id="wpHint"></div></div>` : it.long ? exhibits(it) : `<div class="cbe-scroll"><div class="cbe-sec">Section B</div><h3>${t(it.kase.title)}</h3>${t(it.kase.scenario)}</div>`}</section><div class="cbe-drag" aria-hidden="true"></div>`}

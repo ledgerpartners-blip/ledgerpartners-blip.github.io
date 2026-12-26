@@ -62,15 +62,29 @@
     check: [
       T(['Checklist — {std}', 'Danh mục kiểm tra — {std}'], ['Before we close this area, tick every item that applies. Careful, there is more than one.', 'Trước khi đóng phần này, em đánh dấu mọi mục đúng nhé. Cẩn thận, có nhiều hơn một mục.']),
       T(['Disclosure checklist review', 'Rà soát danh mục thuyết minh'], ['Please complete this part of the checklist. Select all that apply.', 'Em hoàn thành phần này của danh mục nhé. Chọn tất cả mục đúng.'])
+    ],
+    first: [
+      T(['Something is wrong in this ledger', 'Sổ này có gì đó sai'], ['Welcome aboard, {me}! Here is a real one to start with. {client} sent us three documents and their purchases ledger. Two of the entries do not agree with the paper. Find them for me.', 'Chào mừng {me}! Bắt đầu bằng việc thật luôn nhé. {client} gửi mình ba chứng từ và sổ mua hàng. Có hai dòng không khớp với giấy tờ. Em tìm giúp chị.'])
+    ],
+    match: [
+      T(['Documents against the ledger: {title}', 'Đối chiếu chứng từ với sổ: {title}'], ['{me}, the box with the papers is in the archive. Compare them with what {client} recorded and mark every line that is wrong.', '{me}, thùng giấy tờ ở kho hồ sơ. Em đối chiếu với những gì {client} đã ghi và đánh dấu mọi dòng sai nhé.']),
+      T(['This does not add up: {title}', 'Chỗ này không khớp: {title}'], ['I had a quick look and something is off. Pull the documents and tell me which lines are wrong, and why.', 'Chị xem lướt thì thấy có gì đó không ổn. Em lấy chứng từ ra và cho chị biết dòng nào sai, vì sao.'])
+    ],
+    build: [
+      T(['Build the entry: {topic}', 'Lập bút toán: {topic}'], ['Come over to my desk. I have the accounts and amounts on cards, some of them wrong ones. Put the right cards on each side until it balances.', 'Qua bàn anh nhé. Anh có sẵn tài khoản và số tiền trên các thẻ, có vài thẻ thừa. Em đặt đúng thẻ vào mỗi bên cho cân.']),
+      T(['The client booked nothing for this: {topic}', 'Khách chưa ghi gì cho việc này: {topic}'], ['We need to propose the full entry, amounts included. Help me lay it out on the board.', 'Mình cần đề xuất bút toán đầy đủ, có cả số tiền. Em xếp lên bảng giúp anh.'])
+    ],
+    talk: [
+      T(['{title}', '{title}'], ['Hello {me}, I am at your reception and I do not agree with your team. Can we talk about it in person?', 'Chào {me}, tôi đang ở lễ tân và không đồng ý với nhóm của bạn. Mình gặp nói chuyện trực tiếp được không?'])
     ]
   };
-  G.kindOf = q => (q.type === 'je' ? 'post' : q.type === 'multi' ? 'check' : q.type === 'num' ? 'calc' : 'query');
-  G.senderOf = (kind, client) => (kind === 'query' ? client.contact : kind === 'post' ? 'david' : 'mai');
-  G.hoursOf = q => ({ je: 1, mcq: 1, multi: 1.5, num: 2 }[q.type] || 1);
+  G.kindOf = q => (q.type === 'match' ? 'match' : q.type === 'persuade' ? 'talk' : q.type === 'je' || q.type === 'drag' ? 'post' : q.type === 'multi' ? 'check' : q.type === 'num' ? 'calc' : 'query');
+  G.senderOf = (kind, client) => (kind === 'query' || kind === 'talk' ? client.contact : kind === 'post' ? 'david' : 'mai');
+  G.hoursOf = q => (q.first ? 1 : { je: 1.5, mcq: 1.5, multi: 2, num: 3, match: 2.5, drag: 2, persuade: 2 }[q.type] || 1.5);
 
   /* ---------- Team chat lines ---------- */
   G.briefing = [
-    ['Morning! Day 1 at {client}. Start with the planning queries in your inbox, then we walk through the file together.', 'Chào buổi sáng! Ngày 1 tại {client}. Em bắt đầu với các câu hỏi lập kế hoạch trong hộp thư, rồi mình cùng xem hồ sơ.'],
+    ['Morning! Day 1 at {client}. Check their papers against the ledger first, then we walk through the file together.', 'Chào buổi sáng! Ngày 1 tại {client}. Em đối chiếu giấy tờ của họ với sổ trước, rồi mình cùng xem hồ sơ.'],
     ['Day 2. Fieldwork starts today. Keep your workpapers tidy: if it isn\'t documented, it didn\'t happen.', 'Ngày 2. Hôm nay bắt đầu kiểm toán chi tiết. Giữ giấy làm việc gọn gàng: không ghi lại thì coi như chưa làm.'],
     ['Day 3. Halfway there. Watch out for anything that feels "too convenient" for the client.', 'Ngày 3. Đã đi được nửa đường. Để ý những gì có vẻ "quá thuận lợi" cho khách hàng.'],
     ['Day 4. Last day of fieldwork. Clear your inbox today. Tomorrow we meet the audit committee.', 'Ngày 4. Ngày cuối kiểm toán chi tiết. Em xử lý hết hộp thư hôm nay. Mai mình họp với ủy ban kiểm toán.'],

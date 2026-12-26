@@ -542,9 +542,9 @@
     hale: [[18, 10, 'down', 'phone', null], [21, 6, 'up', 'read', '…'], [3, 10, 'left', 'drink', null]]
   };
   const busy = () => state.meeting || state.party;
-  function goSeat(a) { const s = SEATS[a.id]; if (!s) return; send(a, s[0], s[1], () => { a.sit = true; a.dir = SEATDIR[a.id]; a.idle = rnd(8, 20); }); }
+  function goSeat(a) { const s = SEATS[a.id]; if (!s || a.away) return; send(a, s[0], s[1], () => { a.sit = true; a.dir = SEATDIR[a.id]; a.idle = rnd(8, 20); }); }
   function think(a, dt) {
-    if (busy() || a.route.length || !ROUTINES[a.id] || reduce) return;
+    if (busy() || a.away || a.route.length || !ROUTINES[a.id] || reduce) return;
     if ((a.idle -= dt) > 0) return;
     const marked = state.markers.some(m => m.spot === a.id);
     if (a.sit) {
@@ -646,7 +646,7 @@
     burst(me.x * T + 16, me.y * T - 40, 110, 170); burst(me.x * T + 16, me.y * T - 30, 14, 90, 'star');
     const around = [[-2, 0], [2, 0], [4, 0], [1, 1], [-2, 1], [-4, 0], [3, 1], [0, 2], [2, -1], [-2, -1], [1, -2], [-1, -2]].map(([x, y]) => [mx + x, my + y]).filter(([x, y]) => free(x, y));
     ['mai', 'hale', 'linh', 'david'].forEach((id, i) => {
-      const a = state.actors[id], q = around[i]; if (!a || !q) return;
+      const a = state.actors[id], q = around[i]; if (!a || !q || a.hidden) return;
       a.speed = 8;
       if (Math.hypot(a.x - q[0], a.y - q[1]) > 9) { const near = [[4, 0], [-4, 0], [0, 3], [3, 1], [-3, 1]].map(([dx, dy]) => [q[0] + dx, q[1] + dy]).find(([x, y]) => free(x, y) && path(x, y, q[0], q[1])); if (near) { a.x = near[0]; a.y = near[1]; a.route = []; } }
       send(a, q[0], q[1], () => { a.dir = a.x < me.x ? 'right' : a.x > me.x ? 'left' : 'down'; if (i % 2 === 0) a.dir = 'down'; act(a, i % 2 ? 'clap' : 'cheer', 4.5); burst(a.x * T + 16, a.y * T - 26, 22, 100); });
@@ -663,7 +663,7 @@
       if (me.route.length) return;
       me.sit = false; me.dir = 'down'; act(me, r.ok ? 'cheer' : 'sad', 1.9, r.ok ? '★' : '…');
       if (r.ok) burst(me.x * T + 16, me.y * T - 24, 34, 110);
-      const n = Object.values(state.actors).find(a => a !== me && a.id !== 'front' && !a.route.length && Math.hypot(a.x - me.x, a.y - me.y) < 6.5);
+      const n = Object.values(state.actors).find(a => a !== me && a.id !== 'front' && !a.hidden && !a.route.length && Math.hypot(a.x - me.x, a.y - me.y) < 6.5);
       if (n) { act(n, r.ok ? 'clap' : 'talk', 2); api.say(n.id, r.ok ? pick([{ en: 'Nice one!', vi: 'Được đấy!' }, { en: 'Clean work.', vi: 'Làm gọn đấy.' }]) : pick([{ en: 'Check your review note.', vi: 'Xem lại ghi chú rà soát nhé.' }, { en: 'Happens to all of us.', vi: 'Ai cũng từng vậy mà.' }]), 2.6); }
     }, 220);
   }
@@ -699,9 +699,10 @@
     if (sx < -40 || sx > cw + 40 || sy < -10 || sy > ch + 60) return;
     c.font = '600 12.5px Geist,system-ui,sans-serif'; const en = wrap(c, b.en, 185);
     let w = Math.max(...en.map(l => c.measureText(l).width));
-    c.font = 'italic 11px Geist,system-ui,sans-serif'; const vi = state.lang === 'both' && b.vi ? wrap(c, b.vi, 185) : []; vi.forEach(l => { w = Math.max(w, c.measureText(l).width); });
+    c.font = 'italic 11px Geist,system-ui,sans-serif'; const vi = (state.lang === 'both' || b.open) && b.vi ? wrap(c, b.vi, 185) : []; vi.forEach(l => { w = Math.max(w, c.measureText(l).width); });
     w += 22; const h = en.length * 16 + vi.length * 14 + 13;
     const bx = clamp(sx - w / 2, 6, cw - w - 6), by = Math.max(6, sy - h - 6);
+    b.box = [bx, by, w, h];
     const pop = Math.min(1, (b.total - b.left) * 7), fade = Math.min(1, b.left * 3);
     c.save(); c.globalAlpha = fade; c.translate(sx, by + h); c.scale(.6 + .4 * pop, .6 + .4 * pop); c.translate(-sx, -(by + h));
     R(c, bx + 2, by + 4, w, h, 'rgba(0,0,0,.22)', 12); R(c, bx, by, w, h, '#fff', 12, 'rgba(0,0,0,.18)');
@@ -853,7 +854,10 @@
   const catAt = w => Math.abs(w.x - cat.x - .5) < .6 && w.y - cat.y > -.1 && w.y - cat.y < 1.1;
   const spotAt = w => Object.keys(SPOTS).find(k => { const h = SPOTS[k].hit; return w.x >= h[0] && w.x < h[0] + h[2] && w.y >= h[1] && w.y < h[1] + h[3]; });
   function click(e) {
-    const s = local(e), mk = markerPos.find(m => Math.hypot(m.x - s.x, m.y - s.y) < 22);
+    const s = local(e);
+    /* tap a speech bubble to read it in Vietnamese */
+    if (state.lang === 'tap' && !upPos.length) { const bb = Object.values(state.bubbles).find(b => b.box && b.vi && s.x > b.box[0] && s.x < b.box[0] + b.box[2] && s.y > b.box[1] && s.y < b.box[1] + b.box[3]); if (bb) { bb.open = !bb.open; bb.left = Math.max(bb.left, 4); bb.total = Math.max(bb.total, bb.left + 1); return; } }
+    const mk = markerPos.find(m => Math.hypot(m.x - s.x, m.y - s.y) < 22);
     if (!state.decorate) state.pan = null;
     if (mk && !state.decorate) return api.walkTo(mk.id);
     const uq = !state.decorate && upPos.map(m => [Math.hypot(m.x - s.x, m.y - s.y), m.id]).sort((p, q) => p[0] - q[0])[0];
@@ -909,7 +913,7 @@
       state.onSpot = opts.onSpot; state.onItem = opts.onItem; const p = opts.people;
       state.actors.me = actor('me', SPOTS.desk.x, SPOTS.desk.y, opts.me, { speed: 7, dir: 'up', name: opts.name, sit: true });
       ['mai', 'david', 'linh', 'hale'].forEach(id => { const s = SEATS[id]; state.actors[id] = actor(id, s[0], s[1], p[id].av, { sit: true, name: { mai: 'Mai', david: 'David', linh: 'Linh', hale: 'Mr Hale' }[id], dir: SEATDIR[id] }); });
-      state.actors.front = actor('front', SEATS.front[0], SEATS.front[1], { skin: '#f0c6a4', hair: '#7a3b1e', style: 'twin', shirt: '#2f7f73', outfit: 'dress', hat: 'flower' }, { sit: true, name: 'Thảo' });
+      state.actors.front = actor('front', SEATS.front[0], SEATS.front[1], p.front.av, { sit: true, name: 'Thảo' });
       buildSprites();
     },
     mount(el) {
@@ -1012,13 +1016,25 @@
       return cvs.toDataURL();
     },
     setInset(px) { state.inset = px; },
+    /* the whole floor at once, or back to following the player */
+    wide(v) { state.overview = !!v; state.pan = null; },
+    /* new clothes for everyone after the player changes theirs */
+    dress(people) { Object.keys(state.actors).forEach(id => { if (id !== 'me' && people[id]) state.actors[id].av = people[id].av; }); },
+    /* who is out of the office; they really leave and come back through the lift */
+    setAway(ids, atOnce) {
+      ['mai', 'david'].forEach(id => {
+        const a = state.actors[id], out = ids.includes(id); if (!a || state.meeting || !!a.away === out) return; a.away = out;
+        if (out) { a.sit = false; a.act = null; if (atOnce || reduce) { a.route = []; a.done = null; a.x = 34; a.y = 14; a.hidden = true; } else send(a, 34, 14, () => { if (a.away) a.hidden = true; }); }
+        else { if (a.hidden) { a.hidden = false; a.x = 34; a.y = 14; } a.route = []; if (reduce) { const s = SEATS[id]; a.x = s[0]; a.y = s[1]; a.sit = true; a.dir = SEATDIR[id]; } else goSeat(a); }
+      });
+    },
     setMarkers(list) { state.markers = list; state.ringing = list.some(m => m.glyph === '☎'); },
     client(person) {
       const a = state.actors.client;
       if (person) {
         if (a && a.who === person.id && !a.leaving) return;
         const n = state.actors.client = actor('client', 34, 14, person.av, { speed: 3.4, name: person.name.split(' ')[0], who: person.id, dir: 'left' });
-        send(n, 33, 18, () => { n.dir = 'left'; act(n, 'wave', 2.2, '!'); });
+        send(n, 33, 18, () => { n.dir = 'left'; act(n, 'wave', 2.2, '…'); });
       } else if (a && !a.leaving) { a.leaving = true; a.sit = false; send(a, 34, 14, () => { if (state.actors.client === a) delete state.actors.client; }); }
     },
     say(who, text, secs = 4.5) {
@@ -1031,7 +1047,7 @@
       state.meeting = on;
       if (on) {
         const seats = { mai: [23, 2], hale: [21, 2], client: [19, 2] };
-        Object.entries(seats).forEach(([id, [x, y]]) => { const a = state.actors[id]; if (!a) return; a.leaving = false; a.speed = 7; send(a, x, y, () => { a.dir = 'down'; a.sit = true; emote(a, id === 'client' ? '…' : '!', 1.6); }); });
+        Object.entries(seats).forEach(([id, [x, y]]) => { const a = state.actors[id]; if (!a) return; a.leaving = false; a.away = false; a.hidden = false; a.speed = 7; send(a, x, y, () => { a.dir = 'down'; a.sit = true; emote(a, '…', 1.6); }); });
         const me = state.actors.me; me.dir = 'up'; me.sit = false; act(me, 'read', 2.6);
         state.cine = { x: 21.5 * T, y: 4.3 * T, zoom: 1.4, t: 9 };
         setTimeout(() => { if (cb) cb(); }, reduce ? 0 : 3200);
