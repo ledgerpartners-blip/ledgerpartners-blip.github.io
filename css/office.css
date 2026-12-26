@@ -554,3 +554,6 @@ body:has(#keytip) .toast{bottom:104px}@media (max-width:640px){body:has(#keytip)
 .chapnear{justify-content:space-between;margin-top:14px}
 .tphead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0 2px}.tphead .btn{min-height:44px}
 .kase{margin-bottom:14px}
+.qgroup{border:1px solid var(--line);margin-top:8px;background:var(--panel)}
+.qghead{display:flex;gap:10px;align-items:center;width:100%;min-height:46px;padding:8px 12px;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.qghead:hover{background:var(--accent2)}.qgroup .qnums{padding:4px 12px 12px}.qgar{width:14px;text-align:center}

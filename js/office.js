@@ -375,9 +375,9 @@
   }
   function record(raw, ok) {
     const tp = raw.topic; if (tp) { S.ts[tp] = S.ts[tp] || { a: 0, c: 0 }; S.ts[tp].a++; if (ok) S.ts[tp].c++; }
-    if (tp && !raw.caseId && FR.topics[tp] && FR.itemIds(tp).includes(raw.id)) S.chap[raw.id] = ok ? 1 : 0; /* last result of each numbered question */
+    if (!raw.generated && !raw.caseId && FR.isItem(raw.id)) S.chap[raw.id] = ok ? 1 : 0; /* last result of each numbered question */
     S.cnt.tasks++; if (ok) { S.cnt.right++; S.cnt.streak++; S.cnt.maxStreak = Math.max(S.cnt.maxStreak, S.cnt.streak); if (raw.type === 'je' || raw.type === 'drag') S.cnt.je++; } else S.cnt.streak = 0;
-    if (!ok) { const key = raw.generated || raw.caseId ? raw.id + '#' + Date.now().toString(36) : raw.id; S.review[key] = { raw, box: 1, due: Date.now(), added: Date.now() }; }
+    if (!ok) { const key = raw.generated || raw.caseId ? raw.id + '#' + Date.now().toString(36) : raw.id; S.review[key] = Object.assign(!raw.generated && !raw.caseId && FR.isItem(raw.id) ? { ref: raw.id } : { raw }, { box: 1, due: Date.now(), added: Date.now() }); }
     checkAch(); save();
   }
   function reviewerReply(it, ok, who = 'mai') {
@@ -392,6 +392,7 @@
     if (!A || A.done || !S.items[k] || A.used[k]) return;
     if (k === 'senior') {
       if (A.inst.type !== 'mcq') return toast(tt('A senior can only help with single-answer questions.', 'Trưởng nhóm chỉ giúp được câu một đáp án.'));
+      if (A.inst.opts.length < 3) return toast(tt('Only two choices here. Decide for yourself.', 'Câu này chỉ có hai lựa chọn. Bạn tự quyết nhé.'));
       const wrong = U.shuffle(A.inst.opts.map((_, i) => i).filter(i => i !== A.inst.ans && i !== A.sel)).slice(0, 2);
       const btns = document.querySelectorAll('#opts .opt'); wrong.forEach(i => { btns[i].classList.add('gone'); btns[i].disabled = true; });
       toast(tt('David: "It\'s not those two."', 'Anh David: "Không phải hai cái kia đâu."'));
@@ -1073,6 +1074,7 @@
 
   /* ----- Review notes (spaced repetition) ----- */
   const BOX_DAYS = [0, 0, 1, 3, 7, 14];
+  const rawOf = it => (it.ref ? FR.itemById(it.ref) : it.raw); /* numbered questions are saved by number only */
   const dueKeys = () => Object.keys(S.review).filter(k => S.review[k].due <= Date.now());
   let R = null;
   V.notes = function () {
@@ -1091,11 +1093,11 @@
     }
     const key = R.keys[R.i], item = S.review[key];
     if (!item) { R.i++; return reviewQ(); }
-    const inst = FR.instantiate(item.raw, {});
+    const raw = rawOf(item), inst = FR.instantiate(raw, {});
     $('#view').innerHTML = winHTML(tt(`Review note ${R.i + 1} of ${R.keys.length}`, `Ghi chú ${R.i + 1}/${R.keys.length}`), `<div class="qbox">${qMeta(inst)}<div class="qt">${t(inst.q)}</div>${answerHTML(inst)}</div>${toolsHTML(inst, tt('Submit', 'Nộp'))}`, `<span class="chip">${tt(`Stage ${item.box}`, `Mức ${item.box}`)}</span>`);
-    newA(item.raw, inst, 'review', ok => {
+    newA(raw, inst, 'review', ok => {
       const it = S.review[key];
-      if (!ok) { Object.keys(S.review).filter(k => k !== key && S.review[k].raw.id === it.raw.id && Date.now() - S.review[k].added < 2000).forEach(k => delete S.review[k]); it.box = 1; it.due = Date.now(); }
+      if (!ok) { Object.keys(S.review).filter(k => k !== key && (S.review[k].ref || S.review[k].raw.id) === raw.id && Date.now() - S.review[k].added < 2000).forEach(k => delete S.review[k]); it.box = 1; it.due = Date.now(); }
       else { R.c++; it.box++; addXP(5); if (it.box > 5) delete S.review[key]; else it.due = Date.now() + BOX_DAYS[it.box] * 864e5; }
       S.cnt.reviewed++; R.i++; save(); checkAch(); refreshBar();
       $('#fb').innerHTML = reviewerReply(inst, ok);
@@ -1130,7 +1132,7 @@
     { id: 'C', en: 'Analysing and interpreting accounts', vi: 'Phân tích và diễn giải BCTC' }, { id: 'D', en: 'Preparing financial statements', vi: 'Lập báo cáo tài chính' }];
   const partTopics = p => FR.topicOrder.filter(id => id[0] === p);
   const chapStat = ids => {
-    const all = ids.flatMap(FR.itemIds), done = all.filter(q => S.chap[q] != null), right = done.filter(q => S.chap[q]);
+    const all = ids.flatMap(FR.itemOrder), done = all.filter(q => S.chap[q] != null), right = done.filter(q => S.chap[q]);
     return { all, n: all.length, done: done.length, right: right.length, wrong: done.filter(q => !S.chap[q]), pct: done.length ? Math.round(right.length / done.length * 100) : 0 };
   };
   const chapCases = id => FR.gen.casesFor([id]);
@@ -1157,10 +1159,11 @@
       <h2 class="parth">${t(topicName(id))}</h2><p class="small muted">${esc(FR.topics[id].std)}</p>${progLine(s)}
       <section class="card chapsec"><h3>${tt('Section A · Single questions', 'Section A · Câu đơn')}</h3>
         <div class="row"><button class="btn acc" id="chapNext" data-a="chapNext" data-t="${id}">${left ? tt(`Next ${Math.min(10, left)} questions`, `Làm ${Math.min(10, left)} câu tiếp theo`) : tt('10 questions again', 'Làm lại 10 câu')}</button>
+          ${left > 10 ? `<button class="btn" id="chapNext25" data-a="chapNext" data-n="25" data-t="${id}">${tt(`Next ${Math.min(25, left)}`, `Làm ${Math.min(25, left)} câu`)}</button>` : ''}
           ${s.wrong.length ? `<button class="btn" id="chapWrong" data-a="chapWrong" data-t="${id}">${tt(`Redo wrong ones (${s.wrong.length})`, `Làm lại câu sai (${s.wrong.length})`)}</button>` : ''}
           ${cards ? `<button class="btn ghost" data-a="topicCards" data-t="${id}">${tt('Handbook', 'Sổ tay')}</button>` : ''}</div>
-        <p class="tiny muted">${tt('Or tap a number to do that question. Calculations get new figures each time.', 'Hoặc bấm một số để làm đúng câu đó. Bài tính đổi số liệu mỗi lần.')}</p>
-        <div class="qnums">${s.all.map((q, i) => { const r = S.chap[q]; return `<button class="${r == null ? '' : r ? 'ok' : 'bad'}" data-a="chapQ" data-q="${q}" aria-label="Question ${i + 1}, ${r == null ? 'not done' : r ? 'right' : 'wrong'}">${i + 1}${r == null ? '' : `<i>${r ? '✓' : '✗'}</i>`}</button>`; }).join('')}</div></section>
+        <p class="tiny muted">${tt('These mix every group below. Or open a group and tap a number to do that question.', 'Các câu này trộn đều các nhóm bên dưới. Hoặc mở một nhóm rồi bấm số để làm đúng câu đó.')}</p>
+        ${FR.itemGroups(id).map((g, n) => { const key = id + n, open = CP.open && CP.open[key], done = g.ids.filter(q => S.chap[q] != null).length; return `<div class="qgroup"><button class="qghead" data-a="chapGroup" data-k="${key}" aria-expanded="${!!open}"><span class="grow">${t(g.name)}</span><span class="tiny muted num">${done}/${g.ids.length}</span><span class="qgar" aria-hidden="true">${open ? '▾' : '▸'}</span></button>${open ? `<div class="qnums">${g.ids.map((q, i) => { const r = S.chap[q]; return `<button class="${r == null ? '' : r ? 'ok' : 'bad'}" data-a="chapQ" data-q="${q}" aria-label="Question ${i + 1}, ${r == null ? 'not done' : r ? 'right' : 'wrong'}">${i + 1}${r == null ? '' : `<i>${r ? '✓' : '✗'}</i>`}</button>`; }).join('')}</div>` : ''}</div>`; }).join('')}</section>
       <section class="card chapsec"><h3>${tt('Section B · Cases', 'Section B · Tình huống')}</h3>
         ${cases.map(c => `<div class="row lrow"><div class="grow">${t(FR.makeCase(c).title)}<div class="tiny muted">${tt('5 questions', '5 câu hỏi')}${S.chapB[c] != null ? ` · ${tt(`best ${S.chapB[c]}/5`, `cao nhất ${S.chapB[c]}/5`)}` : ''}</div></div><button class="btn sm" data-a="chapCase" data-c="${c}">${tt('Start', 'Làm')}</button></div>`).join('')}</section>
       <section class="card chapsec"><h3>${tt('Section C · Long questions', 'Section C · Câu dài')}</h3>
@@ -1169,9 +1172,9 @@
   }
   function chapRun(id, ids) { PR = { qs: ids.map(FR.itemById), i: 0, c: 0, ch: id }; render(); topOf(); }
   const topOf = () => { const v = $('#view'); if (v) v.scrollTop = 0; };
-  function chapNext(id) {
+  function chapNext(id, n = 10) {
     const s = chapStat([id]), fresh = s.all.filter(q => S.chap[q] == null);
-    chapRun(id, (fresh.length ? fresh : U.shuffle(s.wrong).concat(U.shuffle(s.all.filter(q => S.chap[q])))).slice(0, 10));
+    chapRun(id, (fresh.length ? fresh : U.shuffle(s.wrong).concat(U.shuffle(s.all.filter(q => S.chap[q])))).slice(0, n));
   }
   function chapCase(c) {
     const k = FR.makeCase(c);
@@ -1778,9 +1781,10 @@
     startReview: () => { R = { keys: U.shuffle(dueKeys()).slice(0, 10), i: 0, c: 0 }; render(); },
     reviewNext: () => render(),
     chapPart: d => { CP = { p: d.p }; render(); topOf(); },
-    chapOpen: d => { CP = { p: d.t[0], id: d.t }; render(); topOf(); },
+    chapOpen: d => { CP = { p: d.t[0], id: d.t, open: CP && CP.open }; render(); topOf(); },
     chapClose: () => { CP = null; render(); topOf(); },
-    chapNext: d => chapNext(d.t),
+    chapNext: d => chapNext(d.t, +d.n || 10),
+    chapGroup: d => { CP.open = CP.open || {}; CP.open[d.k] = !CP.open[d.k]; const w = document.querySelector('#view .wbody'), v = $('#view'), y = [w && w.scrollTop, v.scrollTop]; render(); const w2 = document.querySelector('#view .wbody'); if (w2) w2.scrollTop = y[0]; v.scrollTop = y[1]; const b = document.querySelector(`[data-k="${d.k}"]`); if (b) b.focus({ preventScroll: true }); },
     chapWrong: d => chapRun(d.t, chapStat([d.t]).wrong.slice(0, 20)),
     chapQ: d => chapRun(d.q.split('-')[0], [d.q]),
     chapCase: d => chapCase(d.c),

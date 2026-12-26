@@ -20,7 +20,7 @@
     shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
     round(x, dp = 0) { const f = Math.pow(10, dp); return Math.round(x * f + (x >= 0 ? 1e-9 : -1e-9)) / f; },
     fmt(n, dp = 0) { const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }); return n < 0 ? '(' + s + ')' : s; },
-    money(n) { return (n < 0 ? '-$' : '$') + U.fmt(Math.abs(n)); },
+    money(n, dp = 0) { return (n < 0 ? '-$' : '$') + U.fmt(Math.abs(n), dp); },
     pct(n, dp = 0) { return U.fmt(n, dp) + '%'; },
     /* discount factors rounded to 3 dp, as in exam tables */
     df(r, n) { return Math.round(1000 / Math.pow(1 + r, n)) / 1000; },
@@ -39,6 +39,19 @@
       return [build(0), build(1)];
     }
   });
+
+  /* ---------- Repeatable randomness: the same seed always gives the same question ---------- */
+  const rng = seed => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  FR.seeded = function (seed, fn) {
+    const real = Math.random;
+    Math.random = rng(seed);
+    try { return fn(); } finally { Math.random = real; }
+  };
 
   /* ---------- Question builders ----------
      S(q, [correct, wrong1, wrong2, wrong3], explain)  single answer
@@ -191,16 +204,6 @@
   FR.mixQuestion = function (topicId, mi) {
     const t = FR.topics[topicId], idx = mi == null ? Math.floor(Math.random() * t.mix.length) : mi;
     return Object.assign(t.mix[idx](), { id: topicId + '-m' + (idx + 1), topic: topicId, generated: true });
-  };
-  /* everything a chapter can ask, in a fixed order: the question numbers on the chapter page */
-  FR.itemIds = id => {
-    const t = FR.topics[id], n = (list, k) => (list || []).map((x, i) => id + k + (i + 1));
-    return t.q.map(q => q.id).concat(n(t.gens, '-g'), n(t.mix, '-m'));
-  };
-  FR.itemById = function (qid) {
-    const m = /^([A-D]\d+)-([gm])(\d+)$/.exec(qid);
-    if (m) return m[2] === 'g' ? FR.genQuestion(m[1], m[3] - 1) : FR.mixQuestion(m[1], m[3] - 1);
-    return FR.topics[qid.split('-')[0]].q.find(q => q.id === qid);
   };
   /* n questions from a group of topics, mixing written questions with generated ones */
   FR.pool = function (topicIds, n, opts = {}) {
