@@ -6,7 +6,7 @@
 
   /* ================= B11: IAS 8 / IFRS 5 ================= */
   FR.topic({
-    id: 'B11', region: 'R4', name: ["Reporting performance", 'Báo cáo kết quả hoạt động'], std: 'IAS 8 · IFRS 5 · IAS 1',
+    id: 'B11', region: 'R4', name: ["Reporting performance", 'Báo cáo kết quả hoạt động'], std: 'IAS 8 · IFRS 5',
     q: [
       S(["How is a <b>change in accounting policy</b> applied under IAS 8?", '<b>Thay đổi chính sách kế toán</b> được áp dụng thế nào theo IAS 8?'],
         [["Retrospectively: restate comparatives as if the new policy had always applied", 'Hồi tố (retrospective): điều chỉnh số liệu so sánh như thể chính sách mới luôn được áp dụng'], ["Prospectively from this year", 'Phi hồi tố từ năm nay'], ["By disclosure only", 'Chỉ thuyết minh'], ["By an adjustment through OCI", 'Điều chỉnh vào OCI']],

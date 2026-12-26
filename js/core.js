@@ -77,7 +77,7 @@
 
   const UNITS = { c: ['cents', 'cent'], d: ['days', 'ngày'], x: ['times', 'lần'], sh: ['shares', 'cổ phiếu'] };
   FR.fmtVal = function (v, unit, dp) {
-    if (unit === '$') return U.money(U.round(v, dp));
+    if (unit === '$') return (v < 0 ? '-$' : '$') + U.fmt(Math.abs(U.round(v, dp)), dp);
     if (unit === '%') return U.fmt(v, dp) + '%';
     if (UNITS[unit]) return { en: U.fmt(v, dp) + ' ' + UNITS[unit][0], vi: U.fmt(v, dp) + ' ' + UNITS[unit][1] };
     return U.fmt(v, dp);
@@ -92,7 +92,7 @@
       if (!isFinite(v)) return;
       const r = U.round(v, dp);
       if (raw.answer > 0 && r <= 0) return;
-      const k = key(r); if (seen.has(k)) return;
+      const k = key(r); if (seen.has(k) || Math.abs(r - U.round(raw.answer, dp)) <= FR.tolFor(raw) * 1.5) return;
       seen.add(k); out.push(r);
     };
     (raw.distract || []).forEach(add);
@@ -187,16 +187,36 @@
     const raw = t.gens[idx]();
     return Object.assign(raw, { id: topicId + '-g' + (idx + 1), topic: topicId, generated: true });
   };
-  /* n questions from a group of topics, mixing theory and generated calculations */
+  /* true/false sets and sorting questions, put together from the statement bank */
+  FR.mixQuestion = function (topicId, mi) {
+    const t = FR.topics[topicId], idx = mi == null ? Math.floor(Math.random() * t.mix.length) : mi;
+    return Object.assign(t.mix[idx](), { id: topicId + '-m' + (idx + 1), topic: topicId, generated: true });
+  };
+  /* everything a chapter can ask, in a fixed order: the question numbers on the chapter page */
+  FR.itemIds = id => {
+    const t = FR.topics[id], n = (list, k) => (list || []).map((x, i) => id + k + (i + 1));
+    return t.q.map(q => q.id).concat(n(t.gens, '-g'), n(t.mix, '-m'));
+  };
+  FR.itemById = function (qid) {
+    const m = /^([A-D]\d+)-([gm])(\d+)$/.exec(qid);
+    if (m) return m[2] === 'g' ? FR.genQuestion(m[1], m[3] - 1) : FR.mixQuestion(m[1], m[3] - 1);
+    return FR.topics[qid.split('-')[0]].q.find(q => q.id === qid);
+  };
+  /* n questions from a group of topics, mixing written questions with generated ones */
   FR.pool = function (topicIds, n, opts = {}) {
-    const genShare = opts.genShare == null ? 0.4 : opts.genShare;
-    let statics = U.shuffle(topicIds.flatMap(id => FR.topics[id].q.filter(q => !opts.types || opts.types.includes(q.type))));
-    const withGen = topicIds.filter(id => FR.topics[id].gens.length), out = [];
+    const genShare = opts.genShare == null ? 0.4 : opts.genShare, seen = new Set(), out = [];
+    const statics = U.shuffle(topicIds.flatMap(id => FR.topics[id].q.filter(q => !opts.types || opts.types.includes(q.type))));
+    const made = topicIds.filter(id => FR.topics[id].gens.length || (!opts.types && FR.topics[id].mix && FR.topics[id].mix.length));
+    const make = () => {
+      const id = U.pick(made), t = FR.topics[id], mix = opts.types ? 0 : (t.mix || []).length;
+      return mix && (!t.gens.length || Math.random() < 0.3) ? FR.mixQuestion(id) : FR.genQuestion(id);
+    };
     let si = 0;
     for (let i = 0; i < n; i++) {
-      const useGen = withGen.length && (Math.random() < genShare || si >= statics.length);
-      if (useGen) out.push(FR.genQuestion(U.pick(withGen)));
-      else if (si < statics.length) out.push(statics[si++]);
+      if (made.length && (Math.random() < genShare || si >= statics.length)) {
+        let q = make(); for (let k = 0; k < 8 && seen.has(q.id); k++) q = make(); /* a new kind each time while there are any left */
+        seen.add(q.id); out.push(q);
+      } else if (si < statics.length) out.push(statics[si++]);
       else break;
     }
     return out;

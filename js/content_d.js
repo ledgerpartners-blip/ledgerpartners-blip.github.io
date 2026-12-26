@@ -232,16 +232,16 @@
 
   /* ================= D5: Trình bày BCTC ================= */
   FR.topic({
-    id: 'D5', region: 'R6', name: ["Presentation of financial statements", 'Trình bày BCTC'], std: 'IAS 1',
+    id: 'D5', region: 'R6', name: ["Presentation of financial statements", 'Trình bày BCTC'], std: 'IFRS 18',
     q: [
-      M(["What makes up a complete set of financial statements under IAS 1? (Select all that apply)", 'Bộ BCTC đầy đủ theo IAS 1 gồm những gì? (Chọn tất cả đáp án đúng)'],
+      M(["What makes up a complete set of financial statements under IFRS 18? (Select all that apply)", 'Bộ BCTC đầy đủ theo IFRS 18 gồm những gì? (Chọn tất cả đáp án đúng)'],
         [["Statement of financial position", 'Báo cáo tình hình tài chính (SOFP)'], ["Statement of profit or loss and other comprehensive income", 'Báo cáo lãi lỗ và thu nhập toàn diện khác'], ["Statement of cash flows", 'Báo cáo lưu chuyển tiền tệ'], ["Statement of changes in equity", 'Báo cáo thay đổi vốn chủ sở hữu'], ["Notes", 'Thuyết minh']],
         [["The directors' strategic report", 'Báo cáo của ban giám đốc về chiến lược']],
         ["The directors' report sits outside the financial statements.", 'Báo cáo của ban giám đốc nằm ngoài BCTC.']),
       S(["When is a liability classified as <b>current</b>?", 'Nợ phải trả được phân loại là <b>ngắn hạn</b> khi nào?'],
         [["When it is expected to be settled in the normal operating cycle or within 12 months of the reporting date", 'Dự kiến thanh toán trong chu kỳ kinh doanh thông thường hoặc trong vòng 12 tháng sau ngày kết thúc kỳ'], ["When it carries low interest", 'Khi có lãi suất thấp'], ["When the amount is small", 'Khi số tiền nhỏ'], ["When it is owed to a bank", 'Khi là nợ ngân hàng']],
         ["It is also current if the entity has no right to defer payment beyond 12 months.", 'Cũng là ngắn hạn nếu doanh nghiệp không có quyền hoãn thanh toán quá 12 tháng.']),
-      S(["Does IAS 1 allow assets and liabilities to be <b>offset</b>?", 'IAS 1 có cho phép <b>bù trừ</b> tài sản và nợ phải trả không?'],
+      S(["Does IFRS 18 allow assets and liabilities to be <b>offset</b>?", 'IFRS 18 có cho phép <b>bù trừ</b> tài sản và nợ phải trả không?'],
         [["No, unless a standard requires or permits it", 'Không, trừ khi chuẩn mực yêu cầu hoặc cho phép'], ["Always", 'Luôn được phép'], ["Yes, if with the same counterparty", 'Được nếu cùng đối tác'], ["Yes, if the amounts are small", 'Được nếu số tiền nhỏ']],
         ["Offsetting makes it harder for users to understand transactions.", 'Bù trừ làm giảm khả năng người dùng hiểu giao dịch.']),
       S(["Where are dividends paid to shareholders shown?", 'Cổ tức đã trả cho cổ đông được trình bày ở đâu?'],
@@ -249,7 +249,7 @@
         ["A dividend is a distribution to owners, not an expense.", 'Cổ tức là phân phối cho chủ sở hữu, không phải chi phí.']),
       S(["Which OCI item <b>may later be reclassified</b> to profit or loss?", 'Khoản OCI nào <b>có thể được chuyển sang lãi lỗ</b> sau này (reclassified)?'],
         [["Exchange differences on translating a foreign operation", 'Chênh lệch tỷ giá khi chuyển đổi BCTC hoạt động nước ngoài'], ["A revaluation surplus on property", 'Thặng dư đánh giá lại TSCĐ'], ["Gains and losses on FVOCI equity investments", 'Lãi lỗ đầu tư cổ phiếu FVOCI'], ["Remeasurements of a defined benefit plan", 'Lãi lỗ định giá lại kế hoạch phúc lợi']],
-        ["IAS 1 requires OCI to be split into items that will and will not be reclassified.", 'IAS 1 yêu cầu trình bày riêng hai nhóm OCI: được chuyển và không được chuyển sang lãi lỗ.'])
+        ["IFRS 18 requires OCI to be split into items that will and will not be reclassified.", 'IFRS 18 yêu cầu trình bày riêng hai nhóm OCI: được chuyển và không được chuyển sang lãi lỗ.'])
     ],
     gens: [
       function tci() {
@@ -287,9 +287,9 @@
     const div = U.nice(PAT * U.ri(20, 50) / 100, 1000);
     const intPaid = o.ip[0] + f - o.ip[1];
     const taxPaid = o.tax[0] + o.dt[0] + TE - o.tax[1] - o.dt[1];
-    const CFO = PBT + D - g + f - (o.inv[1] - o.inv[0]) - (o.rec[1] - o.rec[0]) + (o.pay[1] - o.pay[0]) - intPaid - taxPaid;
+    const CFO = OP + D - g - (o.inv[1] - o.inv[0]) - (o.rec[1] - o.rec[0]) + (o.pay[1] - o.pay[0]) - taxPaid;
     const CFI = -purch + (d + g);
-    let CFF = (o.sc[1] - o.sc[0]) + (o.loan[1] - o.loan[0]) - div;
+    let CFF = (o.sc[1] - o.sc[0]) + (o.loan[1] - o.loan[0]) - div - intPaid;
     let net = CFO + CFI + CFF;
     if (o.cash[0] + net < 5000) { const add = U.nice(5000 - (o.cash[0] + net) + U.ri(1, 5) * 10000, 10000); o.loan[1] += add; CFF += add; net += add; }
     o.cash[1] = o.cash[0] + net;
@@ -321,9 +321,9 @@
       S(["How is a <b>gain on disposal of plant</b> treated under the indirect method?", '<b>Lãi từ thanh lý TSCĐ</b> được xử lý thế nào theo phương pháp gián tiếp?'],
         [["Deducted from profit within operating activities; the proceeds go to investing activities", 'Trừ khỏi lợi nhuận trong phần kinh doanh; tiền bán ghi vào hoạt động đầu tư'], ["Added to operating activities", 'Cộng vào hoạt động kinh doanh'], ["Shown under financing activities", 'Ghi vào hoạt động tài chính'], ["No adjustment", 'Không điều chỉnh']],
         ["This avoids double counting: all the proceeds are already in investing activities.", 'Tránh tính trùng: toàn bộ tiền bán đã nằm trong hoạt động đầu tư.']),
-      S(["Where is interest paid classified under IAS 7?", 'Lãi vay đã trả được phân loại ở đâu theo IAS 7?'],
-        [["Operating or financing activities (a choice, applied consistently)", 'Hoạt động kinh doanh hoặc tài chính (doanh nghiệp chọn và áp dụng nhất quán)'], ["Investing activities only", 'Chỉ hoạt động đầu tư'], ["Operating activities only", 'Chỉ hoạt động kinh doanh'], ["Not shown", 'Không trình bày']],
-        ["Dividends paid may likewise be shown in operating or financing activities.", 'Cổ tức đã trả cũng có thể ở hoạt động kinh doanh hoặc tài chính.']),
+      S(["Under IAS 7 as updated by IFRS 18, where does a manufacturing company show <b>interest paid</b>?", 'Theo IAS 7 đã cập nhật theo IFRS 18, công ty sản xuất trình bày <b>lãi vay đã trả</b> ở đâu?'],
+        [["Financing activities", 'Hoạt động tài chính'], ["Investing activities", 'Hoạt động đầu tư'], ["Operating activities", 'Hoạt động kinh doanh'], ["Not shown", 'Không trình bày']],
+        ["The old free choice has gone. Interest and dividends paid are financing; interest and dividends received are investing. Banks and similar entities follow different rules.", 'Không còn được tự chọn như trước. Lãi và cổ tức đã trả thuộc hoạt động tài chính; lãi và cổ tức nhận được thuộc hoạt động đầu tư. Ngân hàng và đơn vị tương tự có quy định riêng.']),
       S(["Which activity is the purchase of property, plant and equipment?", 'Mua TSCĐ thuộc loại hoạt động nào?'],
         [["Investing activities", 'Hoạt động đầu tư'], ["Operating activities", 'Hoạt động kinh doanh'], ["Financing activities", 'Hoạt động tài chính'], ["It is not a cash flow", 'Không phải dòng tiền']],
         ["A right-of-use asset under IFRS 16 involves no cash at commencement; repayments of lease principal are financing flows.", 'TSCĐ thuê theo IFRS 16 không phát sinh tiền khi bắt đầu thuê; tiền trả gốc thuê là hoạt động tài chính.']),
@@ -335,7 +335,7 @@
         ["The same applies to impairment losses and provisions.", 'Tương tự với tổn thất suy giảm giá trị và các khoản dự phòng.'])
     ],
     gens: [
-      function cfo() { const c = makeCF(); return N({ q: FR.pair(["From the figures below, calculate the <b>net cash from operating activities</b> (interest paid and tax paid are shown in operating activities).", 'Từ số liệu dưới đây, tính <b>dòng tiền thuần từ hoạt động kinh doanh</b> (lãi vay đã trả và thuế đã nộp trình bày trong hoạt động kinh doanh).'], cfTables(c)), answer: c.CFO, distract: [c.CFO + c.intPaid + c.taxPaid, c.CFO + 2 * c.g, c.CFO - 2 * (c.o.inv[1] - c.o.inv[0]) || c.CFO + 7000], explain: cfoExplain(c), hint: ["Profit before tax + depreciation − gain on disposal + finance costs ± working capital − interest paid − tax paid.", 'PBT + khấu hao − lãi thanh lý + chi phí tài chính ± vốn lưu động − lãi đã trả − thuế đã nộp.'] }); },
+      function cfo() { const c = makeCF(); return N({ q: FR.pair(["From the figures below, calculate the <b>net cash from operating activities</b> (interest paid is a financing cash flow).", 'Từ số liệu dưới đây, tính <b>dòng tiền thuần từ hoạt động kinh doanh</b> (lãi vay đã trả thuộc hoạt động tài chính).'], cfTables(c)), answer: c.CFO, distract: [c.CFO + c.taxPaid, c.CFO - c.intPaid, c.CFO + 2 * c.g, c.CFO - 2 * (c.o.inv[1] - c.o.inv[0]) || c.CFO + 7000], explain: cfoExplain(c), hint: ["Operating profit + depreciation − gain on disposal ± working capital − tax paid.", 'Lợi nhuận hoạt động + khấu hao − lãi thanh lý ± vốn lưu động − thuế đã nộp.'] }); },
       function ppe() { const c = makeCF(); return N({ q: FR.pair(["Calculate the <b>cash paid for property, plant and equipment</b> in the year.", 'Tính <b>tiền mua TSCĐ</b> trong năm.'], cfTables(c)), answer: c.purch, distract: [c.o.ppe[1] - c.o.ppe[0] + c.D, c.o.ppe[1] - c.o.ppe[0], c.purch + c.g], explain: [`Additions = closing ${$(c.o.ppe[1])} − opening ${$(c.o.ppe[0])} + depreciation ${$(c.D)} + carrying amount sold ${$(c.d)} = <b>${$(c.purch)}</b>.`, `Mua = cuối kỳ ${$(c.o.ppe[1])} − đầu kỳ ${$(c.o.ppe[0])} + khấu hao ${$(c.D)} + giá trị ghi sổ đã bán ${$(c.d)} = <b>${$(c.purch)}</b>.`], hint: ["Draw up a T-account for property, plant and equipment.", 'Lập tài khoản chữ T cho TSCĐ.'] }); },
       function tax() { const c = makeCF(); return N({ q: FR.pair(["Calculate the <b>income tax paid</b> in the year.", 'Tính <b>thuế thu nhập đã nộp</b> trong năm.'], cfTables(c)), answer: c.taxPaid, distract: [c.TE, c.o.tax[0] + c.TE - c.o.tax[1], c.TE - (c.o.tax[1] - c.o.tax[0])], explain: [`Tax paid = opening (tax payable + deferred tax) ${$(c.o.tax[0] + c.o.dt[0])} + tax expense ${$(c.TE)} − closing ${$(c.o.tax[1] + c.o.dt[1])} = <b>${$(c.taxPaid)}</b>.`, `Thuế đã nộp = (thuế phải nộp + thuế hoãn lại) đầu kỳ ${$(c.o.tax[0] + c.o.dt[0])} + chi phí thuế ${$(c.TE)} − cuối kỳ ${$(c.o.tax[1] + c.o.dt[1])} = <b>${$(c.taxPaid)}</b>.`], hint: ["Combine current and deferred tax: opening + expense − closing.", 'Gộp thuế hiện hành và hoãn lại: đầu kỳ + chi phí − cuối kỳ.'] }); },
       function div() { const c = makeCF(); return N({ q: FR.pair(["Calculate the <b>dividends paid</b> in the year.", 'Tính <b>cổ tức đã trả</b> trong năm.'], cfTables(c)), answer: c.div, distract: [c.PAT, c.RE1 - c.RE0, c.PAT - c.TE], explain: [`Dividends = opening retained earnings ${$(c.RE0)} + profit ${$(c.PAT)} − closing retained earnings ${$(c.RE1)} = <b>${$(c.div)}</b>.`, `Cổ tức = LNGL đầu kỳ ${$(c.RE0)} + lợi nhuận ${$(c.PAT)} − LNGL cuối kỳ ${$(c.RE1)} = <b>${$(c.div)}</b>.`], hint: ["T-account for retained earnings.", 'Tài khoản chữ T lợi nhuận giữ lại.'] }); }
@@ -343,7 +343,7 @@
   });
   function cfoExplain(c) {
     const o = c.o, dI = o.inv[1] - o.inv[0], dR = o.rec[1] - o.rec[0], dP = o.pay[1] - o.pay[0];
-    return [`Profit before tax ${$(c.PBT)} + depreciation ${$(c.D)} ${c.g >= 0 ? '− gain' : '+ loss'} on disposal ${$(Math.abs(c.g))} + finance costs ${$(c.f)} ${dI >= 0 ? '− increase' : '+ decrease'} in inventory ${$(Math.abs(dI))} ${dR >= 0 ? '− increase' : '+ decrease'} in receivables ${$(Math.abs(dR))} ${dP >= 0 ? '+ increase' : '− decrease'} in payables ${$(Math.abs(dP))} − interest paid ${$(c.intPaid)} (= ${$(o.ip[0])} + ${$(c.f)} − ${$(o.ip[1])}) − tax paid ${$(c.taxPaid)} = <b>${$(c.CFO)}</b>.`, `PBT ${$(c.PBT)} + khấu hao ${$(c.D)} ${c.g >= 0 ? '− lãi' : '+ lỗ'} thanh lý ${$(Math.abs(c.g))} + chi phí tài chính ${$(c.f)} ${dI >= 0 ? '− tăng' : '+ giảm'} tồn kho ${$(Math.abs(dI))} ${dR >= 0 ? '− tăng' : '+ giảm'} phải thu ${$(Math.abs(dR))} ${dP >= 0 ? '+ tăng' : '− giảm'} phải trả ${$(Math.abs(dP))} − lãi đã trả ${$(c.intPaid)} (= ${$(o.ip[0])} + ${$(c.f)} − ${$(o.ip[1])}) − thuế đã nộp ${$(c.taxPaid)} = <b>${$(c.CFO)}</b>.`];
+    return [`Operating profit ${$(c.OP)} + depreciation ${$(c.D)} ${c.g >= 0 ? '− gain' : '+ loss'} on disposal ${$(Math.abs(c.g))} ${dI >= 0 ? '− increase' : '+ decrease'} in inventory ${$(Math.abs(dI))} ${dR >= 0 ? '− increase' : '+ decrease'} in receivables ${$(Math.abs(dR))} ${dP >= 0 ? '+ increase' : '− decrease'} in payables ${$(Math.abs(dP))} − tax paid ${$(c.taxPaid)} = <b>${$(c.CFO)}</b>.`, `Lợi nhuận hoạt động ${$(c.OP)} + khấu hao ${$(c.D)} ${c.g >= 0 ? '− lãi' : '+ lỗ'} thanh lý ${$(Math.abs(c.g))} ${dI >= 0 ? '− tăng' : '+ giảm'} tồn kho ${$(Math.abs(dI))} ${dR >= 0 ? '− tăng' : '+ giảm'} phải thu ${$(Math.abs(dR))} ${dP >= 0 ? '+ tăng' : '− giảm'} phải trả ${$(Math.abs(dP))} − thuế đã nộp ${$(c.taxPaid)} = <b>${$(c.CFO)}</b>.`];
   }
 
   /* ================= Tình huống vùng 6 ================= */

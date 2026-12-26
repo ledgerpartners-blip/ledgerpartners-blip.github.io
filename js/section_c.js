@@ -73,8 +73,10 @@
           S('gp', 'Gross profit', 'Lợi nhuận gộp', ['rev'], ['cos']),
           I('dist', 'Distribution costs', 'Chi phí bán hàng', dist, 0.5, ['From the trial balance', 'Lấy từ bảng cân đối thử'], { abs: true }),
           I('adm', 'Administrative expenses', 'Chi phí quản lý', admin, 0.5, ['From the trial balance', 'Lấy từ bảng cân đối thử'], { abs: true }),
+          S('op', 'Operating profit', 'Lợi nhuận hoạt động', ['gp'], ['dist', 'adm']),
+          S('pbf', 'Profit before financing and income taxes', 'Lợi nhuận trước tài chính và thuế', ['op']),
           I('fc', 'Finance costs', 'Chi phí tài chính', fc, 2, [`${f(net)} × 9.5% effective rate, not the ${f(coupon)} coupon paid`, `${f(net)} × lãi thực tế 9.5%, không phải lãi coupon ${f(coupon)}`], { abs: true }),
-          S('pbt', 'Profit before tax', 'Lợi nhuận trước thuế', ['gp'], ['dist', 'adm', 'fc']),
+          S('pbt', 'Profit before tax', 'Lợi nhuận trước thuế', ['pbf'], ['fc']),
           I('tax', 'Income tax expense', 'Chi phí thuế thu nhập', tax, 3, [`Current ${f(est)} + under-provision ${f(under)} + deferred ${f(dtPL)} (closing ${f(dtClose)} − opening ${f(dtOpen)} − ${f(dtRev)} on revaluation, which goes to OCI)`, `Thuế hiện hành ${f(est)} + thiếu năm trước ${f(under)} + hoãn lại ${f(dtPL)} (cuối kỳ ${f(dtClose)} − đầu kỳ ${f(dtOpen)} − ${f(dtRev)} của đánh giá lại, ghi vào OCI)`], { abs: true }),
           S('pfy', 'Profit for the year', 'Lợi nhuận trong năm', ['pbt'], ['tax']),
           I('oci', 'Other comprehensive income: revaluation gain (net of tax)', 'Thu nhập toàn diện khác: lãi đánh giá lại (sau thuế)', oci, 1.5, [`Gain ${f(surplus)} (new ${f(landFV + bfv)} − carrying ${f(land + bc - bad)}) less ${t}% tax`, `Lãi ${f(surplus)} (giá mới ${f(landFV + bfv)} − giá trị còn lại ${f(land + bc - bad)}) trừ thuế ${t}%`]),
@@ -141,11 +143,14 @@
           I('cos', 'Cost of sales', 'Giá vốn hàng bán', cos, 3, [`${f(oi)} + ${f(pur)} − ${f(ci)} + plant ${f(pdep)} + right-of-use depreciation ${f(ldep)}`, `${f(oi)} + ${f(pur)} − ${f(ci)} + khấu hao máy ${f(pdep)} + tài sản thuê ${f(ldep)}`], { abs: true }),
           S('gp', 'Gross profit', 'Lợi nhuận gộp', ['rev'], ['cos']),
           G('adm', 'Administrative expenses', 'Chi phí quản lý', admin),
-          I('oth', 'Other income (grant released)', 'Thu nhập khác (phân bổ trợ cấp)', gi, 1.5, [`${f(grant)} ÷ 5 years`, `${f(grant)} ÷ 5 năm`]),
-          I('fi', 'Finance income', 'Thu nhập tài chính', fi, 1.5, [`${f(pv)} × 10%`, `${f(pv)} × 10%`]),
+          I('oth', 'Other operating income (grant released)', 'Thu nhập hoạt động khác (phân bổ trợ cấp)', gi, 1.5, [`${f(grant)} ÷ 5 years`, `${f(grant)} ÷ 5 năm`]),
+          I('fi', 'Interest income on the customer receivable', 'Thu nhập lãi từ khoản phải thu khách hàng', fi, 1.5, [`${f(pv)} × 10%. It comes from selling goods, so it stays in operating profit.`, `${f(pv)} × 10%. Khoản này đến từ việc bán hàng nên nằm trong lợi nhuận hoạt động.`]),
+          S('op', 'Operating profit', 'Lợi nhuận hoạt động', ['gp', 'oth', 'fi'], ['adm']),
+          S('pbf', 'Profit before financing and income taxes', 'Lợi nhuận trước tài chính và thuế', ['op']),
           I('fc', 'Finance costs', 'Chi phí tài chính', lfc, 1.5, [`Lease: ${f(lpv)} × 8%`, `Thuê tài sản: ${f(lpv)} × 8%`], { abs: true }),
+          S('pbt', 'Profit before tax', 'Lợi nhuận trước thuế', ['pbf'], ['fc']),
           I('tax', 'Income tax expense', 'Chi phí thuế thu nhập', tax, 1.5, [`${f(est)} − over-provision ${f(over)}`, `${f(est)} − thừa năm trước ${f(over)}`], { abs: true }),
-          S('pfy', 'Profit for the year', 'Lợi nhuận trong năm', ['gp', 'oth', 'fi'], ['adm', 'fc', 'tax'])
+          S('pfy', 'Profit for the year', 'Lợi nhuận trong năm', ['pbt'], ['tax'])
         ]),
         sheet(T('Statement of financial position at 31 December 20X5', 'Báo cáo tình hình tài chính 31/12/20X5'), [
           H('Assets', 'Tài sản'),
@@ -271,10 +276,12 @@
         S('gp', 'Gross profit', 'Lợi nhuận gộp', ['rev'], ['cos']),
         I('dist', 'Distribution costs', 'Chi phí bán hàng', dist, 1, [`${f(P.dist)} + ${f(S1.dist)} × 9/12`, `${f(P.dist)} + ${f(S1.dist)} × 9/12`], { abs: true }),
         I('adm', 'Administrative expenses', 'Chi phí quản lý', adm, 2, [`${f(P.adm)} + ${f(S1.adm)} × 9/12 + impairment ${f(Gi)}`, `${f(P.adm)} + ${f(S1.adm)} × 9/12 + suy giảm ${f(Gi)}`], { abs: true }),
-        I('inc', 'Investment income', 'Thu nhập đầu tư', oth, 2, [`${f(P.inc)} − 75% × ${f(dS)} − 40% × ${f(dA)}`, `${f(P.inc)} − 75% × ${f(dS)} − 40% × ${f(dA)}`]),
-        I('fc', 'Finance costs', 'Chi phí tài chính', fc, 1, [`${f(P.fc)} + ${f(S1.fc)} × 9/12`, `${f(P.fc)} + ${f(S1.fc)} × 9/12`], { abs: true }),
+        S('op', 'Operating profit', 'Lợi nhuận hoạt động', ['gp'], ['dist', 'adm']),
         I('ass', 'Share of profit of associate', 'Phần lãi từ công ty liên kết', share, 2, [`40% × ${f(A.pat)}`, `40% × ${f(A.pat)}`]),
-        S('pbt', 'Profit before tax', 'Lợi nhuận trước thuế', ['gp', 'inc', 'ass'], ['dist', 'adm', 'fc']),
+        I('inc', 'Investment income', 'Thu nhập đầu tư', oth, 2, [`${f(P.inc)} − 75% × ${f(dS)} − 40% × ${f(dA)}`, `${f(P.inc)} − 75% × ${f(dS)} − 40% × ${f(dA)}`]),
+        S('pbf', 'Profit before financing and income taxes', 'Lợi nhuận trước tài chính và thuế', ['op', 'ass', 'inc']),
+        I('fc', 'Finance costs', 'Chi phí tài chính', fc, 1, [`${f(P.fc)} + ${f(S1.fc)} × 9/12`, `${f(P.fc)} + ${f(S1.fc)} × 9/12`], { abs: true }),
+        S('pbt', 'Profit before tax', 'Lợi nhuận trước thuế', ['pbf'], ['fc']),
         I('tax', 'Income tax expense', 'Chi phí thuế thu nhập', tax, 1, [`${f(P.tax)} + ${f(S1.tax)} × 9/12`, `${f(P.tax)} + ${f(S1.tax)} × 9/12`], { abs: true }),
         S('pfy', 'Profit for the year', 'Lợi nhuận trong năm', ['pbt'], ['tax']),
         H('Attributable to', 'Phân chia cho'),
@@ -293,7 +300,7 @@
     const op = k(380, 520), fc = k(36, 56, 2), taxE = k(80, 130), newSC = k(100, 200, 50), newSP = newSC * 0.4, dLoan = (Math.random() < 0.5 ? 1 : -1) * k(50, 150, 25), dv = k(60, 120);
     const n = { ppe: o.ppe + add - dca - dep + rg, inv: o.inv + dInv, rec: o.rec + dRec, sc: o.sc + newSC, sp: o.sp + newSP, rs: o.rs + rg, loan: o.loan + dLoan, pay: o.pay + dPay, intp: o.intp + ri(-6, 8, 2) * 1000, tax: o.tax + ri(-20, 30, 5) * 1000 };
     const gain = pro - dca, pbt = op - fc, profit = pbt - taxE, intPaid = o.intp + fc - n.intp, taxPaid = o.tax + taxE - n.tax;
-    const cgo = pbt + fc + dep - gain - dInv - dRec + dPay, cfo = cgo - intPaid - taxPaid, cfi = pro - add, cff = newSC + newSP + dLoan - dv, change = cfo + cfi + cff;
+    const cgo = op + dep - gain - dInv - dRec + dPay, cfo = cgo - taxPaid, cfi = pro - add, cff = newSC + newSP + dLoan - dv - intPaid, change = cfo + cfi + cff;
     n.cash = o.cash + change;
     const assets = x => x.ppe + x.inv + x.rec + x.cash, other = x => x.sc + x.sp + x.rs + x.loan + x.pay + x.intp + x.tax;
     o.re = assets(o) - other(o); n.re = o.re + profit - dv;
@@ -318,26 +325,25 @@
       ],
       parts: [sheet(T('Statement of cash flows for 20X5', 'Báo cáo lưu chuyển tiền tệ 20X5'), [
         H('Operating activities', 'Hoạt động kinh doanh'),
-        I('pbt', 'Profit before tax', 'Lợi nhuận trước thuế', pbt, 1, ['From profit or loss', 'Lấy từ báo cáo lãi lỗ'], signed),
+        I('op', 'Operating profit', 'Lợi nhuận hoạt động', op, 1, ['From profit or loss. IAS 7 now starts from operating profit.', 'Lấy từ báo cáo lãi lỗ. IAS 7 hiện bắt đầu từ lợi nhuận hoạt động.'], signed),
         I('dep', 'Depreciation', 'Khấu hao', dep, 1, ['Non-cash expense, added back', 'Chi phí không bằng tiền, cộng lại'], signed),
         I('gain', '(Gain) / loss on disposal', '(Lãi) / lỗ thanh lý', -gain, 2, [`Proceeds ${f(pro)} − carrying amount ${f(dca)}; a gain is deducted, a loss added`, `Tiền thu ${f(pro)} − giá trị còn lại ${f(dca)}; lãi thì trừ, lỗ thì cộng`], signed),
-        I('fcb', 'Finance costs added back', 'Cộng lại chi phí tài chính', fc, 1, ['Shown again under interest paid', 'Được trình bày lại ở dòng lãi đã trả'], signed),
         I('dinv', '(Increase) / decrease in inventory', '(Tăng) / giảm tồn kho', -dInv, 1, [`${f(o.inv)} − ${f(n.inv)}`, `${f(o.inv)} − ${f(n.inv)}`], signed),
         I('drec', '(Increase) / decrease in receivables', '(Tăng) / giảm phải thu', -dRec, 1, [`${f(o.rec)} − ${f(n.rec)}`, `${f(o.rec)} − ${f(n.rec)}`], signed),
         I('dpay', 'Increase / (decrease) in payables', 'Tăng / (giảm) phải trả', dPay, 1, [`${f(n.pay)} − ${f(o.pay)}`, `${f(n.pay)} − ${f(o.pay)}`], signed),
-        S('cgo', 'Cash generated from operations', 'Tiền tạo ra từ hoạt động', ['pbt', 'dep', 'gain', 'fcb', 'dinv', 'drec', 'dpay']),
-        I('int', 'Interest paid', 'Lãi đã trả', -intPaid, 2, [`${f(o.intp)} + ${f(fc)} − ${f(n.intp)}`, `${f(o.intp)} + ${f(fc)} − ${f(n.intp)}`], signed),
-        I('tax', 'Income tax paid', 'Thuế đã nộp', -taxPaid, 2, [`${f(o.tax)} + ${f(taxE)} − ${f(n.tax)}`, `${f(o.tax)} + ${f(taxE)} − ${f(n.tax)}`], signed),
-        S('cfo', 'Net cash from operating activities', 'Lưu chuyển tiền thuần từ hoạt động kinh doanh', ['cgo', 'int', 'tax']),
+        S('cgo', 'Cash generated from operations', 'Tiền tạo ra từ hoạt động', ['op', 'dep', 'gain', 'dinv', 'drec', 'dpay']),
+        I('tax', 'Income tax paid', 'Thuế đã nộp', -taxPaid, 2.5, [`${f(o.tax)} + ${f(taxE)} − ${f(n.tax)}`, `${f(o.tax)} + ${f(taxE)} − ${f(n.tax)}`], signed),
+        S('cfo', 'Net cash from operating activities', 'Lưu chuyển tiền thuần từ hoạt động kinh doanh', ['cgo', 'tax']),
         H('Investing activities', 'Hoạt động đầu tư'),
-        I('buy', 'Purchase of property, plant and equipment', 'Mua TSCĐ', -add, 2.5, [`${f(n.ppe)} − ${f(o.ppe)} + ${f(dca)} disposal + ${f(dep)} depreciation − ${f(rg)} revaluation = ${f(add)}`, `${f(n.ppe)} − ${f(o.ppe)} + thanh lý ${f(dca)} + khấu hao ${f(dep)} − đánh giá ${f(rg)} = ${f(add)}`], signed),
+        I('buy', 'Purchase of property, plant and equipment', 'Mua TSCĐ', -add, 3, [`${f(n.ppe)} − ${f(o.ppe)} + ${f(dca)} disposal + ${f(dep)} depreciation − ${f(rg)} revaluation = ${f(add)}`, `${f(n.ppe)} − ${f(o.ppe)} + thanh lý ${f(dca)} + khấu hao ${f(dep)} − đánh giá ${f(rg)} = ${f(add)}`], signed),
         I('sale', 'Proceeds from sale of plant', 'Tiền thu thanh lý', pro, 1, ['Given in the notes', 'Cho trong thuyết minh'], signed),
         S('cfi', 'Net cash from investing activities', 'Lưu chuyển tiền thuần từ đầu tư', ['buy', 'sale']),
         H('Financing activities', 'Hoạt động tài chính'),
+        I('int', 'Interest paid', 'Lãi đã trả', -intPaid, 2, [`${f(o.intp)} + ${f(fc)} − ${f(n.intp)}`, `${f(o.intp)} + ${f(fc)} − ${f(n.intp)}`], signed),
         I('iss', 'Proceeds from issue of shares', 'Tiền phát hành cổ phiếu', newSC + newSP, 1.5, [`Capital +${f(newSC)} and premium +${f(newSP)}`, `Vốn +${f(newSC)} và thặng dư +${f(newSP)}`], signed),
         I('loan', 'Loans raised / (repaid)', 'Vay thêm / (trả nợ vay)', dLoan, 1, [`${f(n.loan)} − ${f(o.loan)}`, `${f(n.loan)} − ${f(o.loan)}`], signed),
         I('div', 'Dividends paid', 'Cổ tức đã trả', -dv, 1.5, [`${f(o.re)} + ${f(profit)} profit − ${f(n.re)}`, `${f(o.re)} + lãi ${f(profit)} − ${f(n.re)}`], signed),
-        S('cff', 'Net cash from financing activities', 'Lưu chuyển tiền thuần từ tài chính', ['iss', 'loan', 'div']),
+        S('cff', 'Net cash from financing activities', 'Lưu chuyển tiền thuần từ tài chính', ['int', 'iss', 'loan', 'div']),
         S('chg', 'Net change in cash', 'Thay đổi tiền thuần', ['cfo', 'cfi', 'cff']),
         I('open', 'Cash at 1 January', 'Tiền đầu năm', o.cash, 0.5, ['The 20X4 balance', 'Số dư 20X4'], signed),
         S('close', 'Cash at 31 December', 'Tiền cuối năm', ['chg', 'open'])

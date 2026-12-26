@@ -16,7 +16,7 @@
   function finTable(f) {
     return U.table([['Item', 'Khoản mục'], '$'], [
       [['Revenue', 'Doanh thu'], f.rev], [['Cost of sales', 'Giá vốn hàng bán'], f.COS], [['Gross profit', 'Lợi nhuận gộp'], f.GP],
-      [['Profit before interest and tax (PBIT)', 'Lợi nhuận trước lãi vay và thuế (PBIT)'], f.PBIT], [['Finance costs', 'Chi phí lãi vay'], f.fin],
+      [['Profit before financing and income taxes (PBIT)', 'Lợi nhuận trước tài chính và thuế (PBIT)'], f.PBIT], [['Finance costs', 'Chi phí lãi vay'], f.fin],
       [['Equity', 'Vốn chủ sở hữu'], f.E], [['Long-term loans', 'Vay dài hạn'], f.L], [['Inventory', 'Hàng tồn kho'], f.I],
       [['Trade receivables', 'Phải thu khách hàng'], f.R], [['Cash', 'Tiền'], f.cash], [['Trade payables', 'Phải trả người bán'], f.P], [['Tax payable', 'Thuế phải nộp'], f.tax]
     ]);
@@ -54,7 +54,7 @@
     id: 'C1', region: 'R5', name: ["Ratio analysis", 'Phân tích tỷ số'], std: 'Interpretation',
     q: [
       S(["How is <b>ROCE</b> usually calculated in the FR exam?", '<b>ROCE</b> thường được tính như thế nào trong kỳ thi FR?'],
-        [["Profit before interest and tax ÷ (equity + long-term debt)", 'Lợi nhuận trước lãi vay và thuế ÷ (vốn chủ sở hữu + nợ vay dài hạn)'], ["Profit after tax ÷ equity", 'Lợi nhuận sau thuế ÷ vốn chủ sở hữu'], ["Revenue ÷ total assets", 'Doanh thu ÷ tổng tài sản'], ["Gross profit ÷ total assets", 'Lợi nhuận gộp ÷ tổng tài sản']],
+        [["Profit before financing and income taxes (PBIT) ÷ (equity + long-term debt)", 'Lợi nhuận trước tài chính và thuế (PBIT) ÷ (vốn chủ sở hữu + nợ vay dài hạn)'], ["Profit after tax ÷ equity", 'Lợi nhuận sau thuế ÷ vốn chủ sở hữu'], ["Revenue ÷ total assets", 'Doanh thu ÷ tổng tài sản'], ["Gross profit ÷ total assets", 'Lợi nhuận gộp ÷ tổng tài sản']],
         ["ROCE = operating profit margin × asset turnover.", 'ROCE = biên lợi nhuận hoạt động × vòng quay tài sản.']),
       S(["How does the quick ratio differ from the current ratio?", 'Hệ số thanh toán nhanh (quick ratio) khác hệ số thanh toán hiện hành ở điểm nào?'],
         [["It excludes inventory from current assets", 'Loại trừ hàng tồn kho khỏi tài sản ngắn hạn'], ["It excludes cash", 'Loại trừ tiền'], ["It excludes current liabilities", 'Loại trừ nợ ngắn hạn'], ["It adds non-current liabilities", 'Thêm nợ dài hạn']],

@@ -51,7 +51,7 @@
   const DEF = () => ({
     v: 1, name: '', av: { skin: '#f3cdb0', hair: '#1f1713', style: 'messy', shirt: '#1c1c22', outfit: 'hoodie', earring: true }, lang: 'tap', langv: 2, sound: true, onboarded: false, seen: {},
     xp: 0, cash: 150, day: 1, clock: 0, active: null, eng: {}, inbox: [], chat: [], seq: 1,
-    items: { hint: 2, senior: 2 }, review: {}, ts: {}, ach: {}, cardsSeen: {}, endings: {}, lq: null, exam: null, longBest: {}, extra: [], papers: [],
+    items: { hint: 2, senior: 2 }, review: {}, ts: {}, ach: {}, cardsSeen: {}, endings: {}, lq: null, exam: null, longBest: {}, extra: [], papers: [], chap: {}, chapB: {},
     office: { own: [], place: {}, theme: {}, st: {} },
     story: { rep: G.STORY_START.rep, rel: G.STORY_START.rel, choices: {}, flags: {} },
     cnt: { tasks: 0, right: 0, streak: 0, maxStreak: 0, je: 0, reviewed: 0, meetings: 0 }, best: { blitz: 0 },
@@ -375,6 +375,7 @@
   }
   function record(raw, ok) {
     const tp = raw.topic; if (tp) { S.ts[tp] = S.ts[tp] || { a: 0, c: 0 }; S.ts[tp].a++; if (ok) S.ts[tp].c++; }
+    if (tp && !raw.caseId && FR.topics[tp] && FR.itemIds(tp).includes(raw.id)) S.chap[raw.id] = ok ? 1 : 0; /* last result of each numbered question */
     S.cnt.tasks++; if (ok) { S.cnt.right++; S.cnt.streak++; S.cnt.maxStreak = Math.max(S.cnt.maxStreak, S.cnt.streak); if (raw.type === 'je' || raw.type === 'drag') S.cnt.je++; } else S.cnt.streak = 0;
     if (!ok) { const key = raw.generated || raw.caseId ? raw.id + '#' + Date.now().toString(36) : raw.id; S.review[key] = { raw, box: 1, due: Date.now(), added: Date.now() }; }
     checkAch(); save();
@@ -1109,18 +1110,73 @@
     if (LQ) return longQ();
     if (PR) return practiceQ();
     if (Z) return blitzQ();
-    const topics = readyTopics();
+    if (CP) return chapterPage();
     $('#view').innerHTML = winHTML(tt('Training centre', 'Trung tâm đào tạo'), `<div class="grid">
+      ${chaptersCard()}
       <div class="card"><h3>${tt('Warm-up', 'Khởi động')}</h3><p class="small">${tt('Five quick questions on the rules behind your current client. The first one each day pays $5 per right answer.', 'Năm câu nhanh về lý thuyết liên quan đến khách hàng hiện tại. Lần đầu mỗi ngày được $5 cho mỗi câu đúng.')}</p><button class="btn acc" data-a="warmup">${tt('Start the warm-up', 'Bắt đầu khởi động')}</button></div>
       <div class="card"><h3>${tt('Hands-on drills', 'Thực hành')}</h3><p class="small">${tt('Five tasks of one kind, any topic, new figures every time.', 'Năm bài cùng một dạng, đủ chủ đề, số liệu mới mỗi lần.')}</p><div class="drills">${[['match', 'Check documents', 'Đối chiếu chứng từ'], ['drag', 'Build entries', 'Lập bút toán'], ['persuade', 'Win over a client', 'Thuyết phục khách']].map(x => `<button class="btn ghost sm" data-a="drill" data-k="${x[0]}">${tt(x[1], x[2])}</button>`).join('')}</div></div>
       ${builderCard()}
       ${longCard()}
-      <div class="card"><h3>${tt('Practice desk', 'Bàn luyện tập')}</h3><p class="small">${tt('Choose topics and work through questions at your own pace. No clock, no client.', 'Chọn chủ đề và làm câu hỏi theo tốc độ của bạn. Không giới hạn thời gian, không có khách hàng.')}</p>
-        <div class="tplist">${topics.map(id => `<label class="tpl small"><input type="checkbox" class="tp" value="${id}" checked> <span>${t(topicName(id))} <span class="muted tiny">${esc(FR.topics[id].std)}</span></span></label>`).join('')}</div>
+      <div class="card"><h3>${tt('Mixed practice', 'Luyện trộn chương')}</h3><p class="small">${tt('Mix several chapters and work at your own pace. No clock, no client.', 'Trộn nhiều chương và làm theo tốc độ của bạn. Không giới hạn thời gian, không có khách hàng.')}</p>
+        <div class="tplist">${SYLL.map(p => `<div class="tphead"><b>${tt(`Part ${p.id}`, `Phần ${p.id}`)}</b><button class="btn ghost sm" data-a="partPick" data-p="${p.id}">${tt('Only this part', 'Chỉ phần này')}</button></div>${partTopics(p.id).map(id => `<label class="tpl small"><input type="checkbox" class="tp" value="${id}" checked> <span>${t(topicName(id))} <span class="muted tiny">${esc(FR.topics[id].std)}</span></span></label>`).join('')}`).join('')}</div>
         <div class="row" style="margin-top:10px"><select id="pn" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);min-height:44px"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select><button class="btn acc" data-a="startPractice">${tt('Start', 'Bắt đầu')}</button></div></div>
       <div class="card"><h3>${tt('Coffee-break challenge', 'Thử thách giờ giải lao')}</h3><p class="small">${tt('90 seconds. Each right answer scores a point and adds 3 seconds. A wrong answer costs 5 seconds.', '90 giây. Mỗi câu đúng được 1 điểm và thêm 3 giây. Câu sai mất 5 giây.')}</p><p class="small">${tt(`Best: <b>${S.best.blitz}</b>`, `Kỷ lục: ${S.best.blitz}`)}</p><button class="btn" data-a="startBlitz">${tt('Start the clock', 'Bắt đầu tính giờ')}</button></div>
       ${examCard()}</div>`);
   };
+  /* ----- Practice by part and chapter: Section A, B and C for each one ----- */
+  let CP = null;
+  const SYLL = [
+    { id: 'A', en: 'Conceptual and regulatory framework', vi: 'Khuôn khổ khái niệm và pháp lý' }, { id: 'B', en: 'Accounting for transactions', vi: 'Hạch toán giao dịch' },
+    { id: 'C', en: 'Analysing and interpreting accounts', vi: 'Phân tích và diễn giải BCTC' }, { id: 'D', en: 'Preparing financial statements', vi: 'Lập báo cáo tài chính' }];
+  const partTopics = p => FR.topicOrder.filter(id => id[0] === p);
+  const chapStat = ids => {
+    const all = ids.flatMap(FR.itemIds), done = all.filter(q => S.chap[q] != null), right = done.filter(q => S.chap[q]);
+    return { all, n: all.length, done: done.length, right: right.length, wrong: done.filter(q => !S.chap[q]), pct: done.length ? Math.round(right.length / done.length * 100) : 0 };
+  };
+  const chapCases = id => FR.gen.casesFor([id]);
+  const progLine = s => `<div class="meter ok" role="img" aria-label="${s.done} of ${s.n}"><div style="width:${s.done / s.n * 100}%"></div></div><div class="tiny muted">${s.done ? tt(`${s.done} of ${s.n} done · ${s.pct}% right`, `Đã làm ${s.done}/${s.n} · đúng ${s.pct}%`) : tt(`${s.n} questions, none done yet`, `${s.n} câu, chưa làm câu nào`)}</div>`;
+  function chaptersCard() {
+    const s = chapStat(FR.topicOrder);
+    return `<div class="card wide" id="chapters"><h3>${tt('Practice by chapter', 'Bài tập theo chương')}</h3>
+      <p class="small">${tt(`Choose a part, then a chapter. Each chapter has numbered Section A questions, Section B cases and, where they fit, Section C long questions.`, 'Chọn phần, rồi chọn chương. Mỗi chương có câu Section A đánh số, tình huống Section B và câu dài Section C nếu phù hợp.')}</p>
+      ${progLine(s)}
+      <div class="presets">${SYLL.map(p => { const x = chapStat(partTopics(p.id)); return `<button class="preset" data-a="chapPart" data-p="${p.id}"><b>${tt(`Part ${p.id}`, `Phần ${p.id}`)}</b><span class="small">${t(p)}</span><span class="tiny muted">${tt(`${partTopics(p.id).length} chapters · ${x.done}/${x.n} done`, `${partTopics(p.id).length} chương · đã làm ${x.done}/${x.n}`)}</span></button>`; }).join('')}</div></div>`;
+  }
+  function chapterPage() {
+    if (CP.id) return chapterOne(CP.id);
+    const p = SYLL.find(x => x.id === CP.p);
+    $('#view').innerHTML = winHTML(tt('Practice by chapter', 'Bài tập theo chương'), `
+      <div class="parttabs" role="group" aria-label="Part">${SYLL.map(x => `<button class="btn ${x.id === p.id ? 'acc' : 'ghost'}" aria-pressed="${x.id === p.id}" data-a="chapPart" data-p="${x.id}">${tt(`Part ${x.id}`, `Phần ${x.id}`)}</button>`).join('')}</div>
+      <h2 class="parth">${t(p)}</h2>
+      <div class="chaplist">${partTopics(p.id).map(id => { const s = chapStat([id]); return `<button class="chaprow" data-a="chapOpen" data-t="${id}"><span class="chapno">${id}</span><span class="grow"><b>${t(topicName(id))}</b><span class="tiny muted std">${esc(FR.topics[id].std)}</span>${progLine(s)}</span></button>`; }).join('')}</div>`, `<button class="btn ghost sm" data-a="chapClose">${tt('Training', 'Đào tạo')}</button>`);
+  }
+  function chapterOne(id) {
+    const s = chapStat([id]), cases = chapCases(id), longs = FR.gen.longFor([id]), left = s.n - s.done, order = FR.topicOrder, at = order.indexOf(id), near = [order[at - 1], order[at + 1]];
+    const cards = FR.cards.some(k => k.topic === id && cardOpen(k));
+    $('#view').innerHTML = winHTML(tt(`Chapter ${id}`, `Chương ${id}`), `
+      <h2 class="parth">${t(topicName(id))}</h2><p class="small muted">${esc(FR.topics[id].std)}</p>${progLine(s)}
+      <section class="card chapsec"><h3>${tt('Section A · Single questions', 'Section A · Câu đơn')}</h3>
+        <div class="row"><button class="btn acc" id="chapNext" data-a="chapNext" data-t="${id}">${left ? tt(`Next ${Math.min(10, left)} questions`, `Làm ${Math.min(10, left)} câu tiếp theo`) : tt('10 questions again', 'Làm lại 10 câu')}</button>
+          ${s.wrong.length ? `<button class="btn" id="chapWrong" data-a="chapWrong" data-t="${id}">${tt(`Redo wrong ones (${s.wrong.length})`, `Làm lại câu sai (${s.wrong.length})`)}</button>` : ''}
+          ${cards ? `<button class="btn ghost" data-a="topicCards" data-t="${id}">${tt('Handbook', 'Sổ tay')}</button>` : ''}</div>
+        <p class="tiny muted">${tt('Or tap a number to do that question. Calculations get new figures each time.', 'Hoặc bấm một số để làm đúng câu đó. Bài tính đổi số liệu mỗi lần.')}</p>
+        <div class="qnums">${s.all.map((q, i) => { const r = S.chap[q]; return `<button class="${r == null ? '' : r ? 'ok' : 'bad'}" data-a="chapQ" data-q="${q}" aria-label="Question ${i + 1}, ${r == null ? 'not done' : r ? 'right' : 'wrong'}">${i + 1}${r == null ? '' : `<i>${r ? '✓' : '✗'}</i>`}</button>`; }).join('')}</div></section>
+      <section class="card chapsec"><h3>${tt('Section B · Cases', 'Section B · Tình huống')}</h3>
+        ${cases.map(c => `<div class="row lrow"><div class="grow">${t(FR.makeCase(c).title)}<div class="tiny muted">${tt('5 questions', '5 câu hỏi')}${S.chapB[c] != null ? ` · ${tt(`best ${S.chapB[c]}/5`, `cao nhất ${S.chapB[c]}/5`)}` : ''}</div></div><button class="btn sm" data-a="chapCase" data-c="${c}">${tt('Start', 'Làm')}</button></div>`).join('')}</section>
+      <section class="card chapsec"><h3>${tt('Section C · Long questions', 'Section C · Câu dài')}</h3>
+        ${longs.length ? longs.map(l => `<div class="row lrow"><div class="grow">${t(longDef(l).name)}<div class="tiny muted">${tt('20 marks', '20 điểm')}${S.longBest[l] != null ? ` · ${tt(`best ${S.longBest[l]}/20`, `cao nhất ${S.longBest[l]}/20`)}` : ''}</div></div><button class="btn sm" data-a="longStart" data-id="${l}">${tt('Start', 'Làm')}</button></div>`).join('') : `<p class="small">${tt('No long question covers this chapter yet. Sections A and B do.', 'Chưa có câu dài cho chương này. Hãy luyện Section A và B.')}</p>`}</section>
+      <div class="row chapnear">${near.map((x, i) => (x ? `<button class="btn ghost" data-a="chapOpen" data-t="${x}">${i ? `${x} →` : `← ${x}`}</button>` : '')).join('')}</div>`, `<button class="btn ghost sm" data-a="chapPart" data-p="${id[0]}">${tt(`Part ${id[0]}`, `Phần ${id[0]}`)}</button>`);
+  }
+  function chapRun(id, ids) { PR = { qs: ids.map(FR.itemById), i: 0, c: 0, ch: id }; render(); topOf(); }
+  const topOf = () => { const v = $('#view'); if (v) v.scrollTop = 0; };
+  function chapNext(id) {
+    const s = chapStat([id]), fresh = s.all.filter(q => S.chap[q] == null);
+    chapRun(id, (fresh.length ? fresh : U.shuffle(s.wrong).concat(U.shuffle(s.all.filter(q => S.chap[q])))).slice(0, 10));
+  }
+  function chapCase(c) {
+    const k = FR.makeCase(c);
+    PR = { qs: k.qs, i: 0, c: 0, ch: FR.cases[c].topic, kase: { id: c, title: k.title, scenario: k.scenario } }; render(); topOf();
+  }
   /* ----- Section C: long questions on a working sheet ----- */
   let LQ = null;
   const longDef = id => FR.long.find(x => x.id === id);
@@ -1228,7 +1284,7 @@
         <div class="checks">${parts.map(g => `<label class="tpl small"><input type="checkbox" class="gp" value="${g.id}" checked> <span>${t(g.name)}</span></label>`).join('')}</div>
         <div class="nums">
           <label>${tt('Section A questions', 'Số câu Section A')}<input type="number" id="gA" value="10" min="0" max="60" inputmode="numeric"></label>
-          <label>${tt('Section B cases (0–6)', 'Số tình huống B (0–6)')}<input type="number" id="gB" value="1" min="0" max="6" inputmode="numeric"></label>
+          <label>${tt('Section B cases (0–10)', 'Số tình huống B (0–10)')}<input type="number" id="gB" value="1" min="0" max="10" inputmode="numeric"></label>
           <label>${tt('Section C questions (0–4)', 'Số câu C (0–4)')}<input type="number" id="gC" value="0" min="0" max="4" inputmode="numeric"></label>
         </div>
         <label class="tpl small"><input type="checkbox" id="gT" checked> <span>${tt('Timed (1.8 minutes per mark)', 'Tính giờ (1.8 phút mỗi điểm)')}</span></label>
@@ -1331,17 +1387,27 @@
   function practiceQ() {
     if (PR.i >= PR.qs.length) {
       const p = PR, paid = p.warm && S.warm !== S.day ? pay(p.c * 5) : 0; PR = null; if (p.warm) { S.warm = S.day; S.cash += paid; save(); refreshBar(); }
-      $('#view').innerHTML = winHTML(p.warm ? tt('Warm-up', 'Khởi động') : tt('Practice desk', 'Bàn luyện tập'), `<h2>${p.c}/${p.qs.length}</h2>${paid ? `<p><span class="chip ok">+${money(paid)}</span></p>` : ''}<p>${tt('Wrong answers were added to your review notes.', 'Câu sai đã được thêm vào ghi chú rà soát.')}</p><button class="btn" data-a="go" data-s="train">${tt('Back to training', 'Quay lại đào tạo')}</button>`);
+      if (p.kase) { S.chapB[p.kase.id] = Math.max(S.chapB[p.kase.id] || 0, p.c); save(); }
+      if (p.ch) {
+        const s = chapStat([p.ch]);
+        $('#view').innerHTML = winHTML(tt(`Chapter ${p.ch}`, `Chương ${p.ch}`), `<h2>${p.c}/${p.qs.length}</h2>${p.kase ? '' : progLine(s)}<div class="row" style="margin-top:14px">
+          ${p.kase ? `<button class="btn acc" data-a="chapCase" data-c="${p.kase.id}">${tt('New figures, try again', 'Số mới, làm lại')}</button>` : s.done < s.n ? `<button class="btn acc" id="chapNext" data-a="chapNext" data-t="${p.ch}">${tt('Next questions', 'Làm tiếp')}</button>` : ''}
+          ${s.wrong.length && !p.kase ? `<button class="btn" data-a="chapWrong" data-t="${p.ch}">${tt(`Redo wrong ones (${s.wrong.length})`, `Làm lại câu sai (${s.wrong.length})`)}</button>` : ''}
+          <button class="btn ghost" id="chapBack" data-a="chapOpen" data-t="${p.ch}">${tt('Back to the chapter', 'Quay lại chương')}</button></div>`);
+        return;
+      }
+      $('#view').innerHTML = winHTML(p.warm ? tt('Warm-up', 'Khởi động') : tt('Mixed practice', 'Luyện trộn chương'), `<h2>${p.c}/${p.qs.length}</h2>${paid ? `<p><span class="chip ok">+${money(paid)}</span></p>` : ''}<p>${tt('Wrong answers were added to your review notes.', 'Câu sai đã được thêm vào ghi chú rà soát.')}</p><button class="btn" data-a="go" data-s="train">${tt('Back to training', 'Quay lại đào tạo')}</button>`);
       return;
     }
     const raw = PR.qs[PR.i], inst = FR.instantiate(raw, {});
-    $('#view').innerHTML = winHTML(PR.warm ? tt(`Warm-up ${PR.i + 1} of ${PR.qs.length}`, `Khởi động ${PR.i + 1}/${PR.qs.length}`) : tt(`Practice ${PR.i + 1} of ${PR.qs.length}`, `Luyện tập ${PR.i + 1}/${PR.qs.length}`), `<div class="qbox">${qMeta(inst)}<div class="qt">${t(inst.q)}</div>${answerHTML(inst)}</div>${toolsHTML(inst, tt('Submit', 'Nộp'))}`, `<button class="btn ghost sm" data-a="endPractice">${tt('Stop', 'Dừng')}</button>`);
+    $('#view').innerHTML = winHTML(PR.warm ? tt(`Warm-up ${PR.i + 1} of ${PR.qs.length}`, `Khởi động ${PR.i + 1}/${PR.qs.length}`) : tt(`${PR.ch ? 'Chapter ' + PR.ch : 'Practice'} · ${PR.i + 1} of ${PR.qs.length}`, `${PR.ch ? 'Chương ' + PR.ch : 'Luyện tập'} · ${PR.i + 1}/${PR.qs.length}`), `${PR.kase ? `<details class="doc kase" open><summary><b>${t(PR.kase.title)}</b></summary><div style="margin-top:10px">${t(PR.kase.scenario)}</div></details>` : ''}<div class="qbox">${qMeta(inst)}<div class="qt">${t(inst.q)}</div>${answerHTML(inst)}</div>${toolsHTML(inst, tt('Submit', 'Nộp'))}`, `<button class="btn ghost sm" data-a="endPractice">${tt('Stop', 'Dừng')}</button>`);
     newA(raw, inst, 'practice', ok => {
       if (ok) { PR.c++; addXP(4); }
       PR.i++; save();
       $('#fb').innerHTML = reviewerReply(inst, ok);
       document.querySelector('.tools').innerHTML = `<button class="btn" id="nextBtn" data-a="practiceNext">${tt('Next', 'Tiếp')} →</button>`;
     });
+    if (PR.kase) holdWork((PR.sheets || (PR.sheets = {}))[PR.i] || (PR.sheets[PR.i] = {}), `<h3>${t(PR.kase.title)}</h3><div>${t(PR.kase.scenario)}</div>`);
   }
   let zTimer = null;
   function warmUp() {
@@ -1700,7 +1766,7 @@
       renderHud();
       World.meeting(true, () => {
         if (!inMeeting || app !== 'home') return leaveMeeting();
-        M = { c, case: FR.makeCase(c.case), i: 0, right: 0, mail }; M.case.qs.forEach(q => { q.topic = q.topic || c.topics[0]; }); go('meeting');
+        M = { c, case: FR.makeCase(U.pick(FR.gen.casesFor(c.topics)) || c.case), i: 0, right: 0, mail }; M.case.qs.forEach(q => { q.topic = q.topic || c.topics[0]; }); go('meeting');
       });
     },
     meetNext: () => { M.i++; render(); },
@@ -1711,6 +1777,14 @@
     topicCards: d => { const list = FR.cards.filter(k => k.topic === d.t && cardOpen(k)); list.forEach(k => { S.cardsSeen[k.id] = 1; }); save(); modal(`<h3>${tt('Handbook', 'Sổ tay')} · ${t(topicName(d.t))}</h3><div class="grid">${list.map(cardHTML).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="close">${tt('Close', 'Đóng')}</button></div>`); },
     startReview: () => { R = { keys: U.shuffle(dueKeys()).slice(0, 10), i: 0, c: 0 }; render(); },
     reviewNext: () => render(),
+    chapPart: d => { CP = { p: d.p }; render(); topOf(); },
+    chapOpen: d => { CP = { p: d.t[0], id: d.t }; render(); topOf(); },
+    chapClose: () => { CP = null; render(); topOf(); },
+    chapNext: d => chapNext(d.t),
+    chapWrong: d => chapRun(d.t, chapStat([d.t]).wrong.slice(0, 20)),
+    chapQ: d => chapRun(d.q.split('-')[0], [d.q]),
+    chapCase: d => chapCase(d.c),
+    partPick: d => { document.querySelectorAll('.tp').forEach(x => { x.checked = x.value[0] === d.p; }); },
     startPractice: () => { const ids = [...document.querySelectorAll('.tp:checked')].map(x => x.value); if (!ids.length) return toast(tt('Pick at least one topic.', 'Chọn ít nhất một chủ đề.')); PR = { qs: FR.pool(ids, +$('#pn').value), i: 0, c: 0 }; render(); },
     practiceNext: () => render(),
     endPractice: () => { PR = null; render(); },

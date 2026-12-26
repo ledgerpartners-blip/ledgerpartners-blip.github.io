@@ -31,9 +31,19 @@
     { id: 'D', name: T('D · Group accounts', 'D · BCTC hợp nhất'), topics: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'], case: 'CD' }
   ];
   /* which topics each long (Section C) question tests */
-  GEN.longTopics = { L1: ['B1', 'B6', 'B10'], L2: ['B4', 'B5', 'B7'], L3: ['D1', 'D4'], L4: ['D2', 'D4'], L5: ['D6'], L6: ['C1'], L7: ['C1', 'C2'] };
+  GEN.longTopics = { L1: ['B1', 'B6', 'B10', 'D5'], L2: ['B4', 'B5', 'B7', 'D5'], L3: ['D1', 'D4'], L4: ['D2', 'D4'], L5: ['D6'], L6: ['C1'], L7: ['C1', 'C2'] };
   const overlap = (a, b) => a.some(x => b.includes(x));
-  GEN.casesFor = topics => GEN.groups.filter(g => overlap(g.topics, topics)).map(g => g.case);
+  GEN.casesFor = topics => Object.values(FR.cases).filter(c => topics.includes(c.topic)).map(c => c.id);
+  GEN.maxCases = 10;
+  /* n cases, from different parts of the syllabus while there are any */
+  const pickCases = (topics, n) => {
+    const left = U.shuffle(GEN.casesFor(topics)), out = [], part = id => GEN.groups.findIndex(g => g.topics.includes(FR.cases[id].topic));
+    while (out.length < n && left.length) {
+      const count = id => out.filter(x => part(x) === part(id)).length, low = Math.min(...left.map(count));
+      out.push(left.splice(left.findIndex(id => count(id) === low), 1)[0]);
+    }
+    return out;
+  };
   GEN.longFor = topics => FR.long.filter(d => overlap(GEN.longTopics[d.id], topics)).map(d => d.id);
   GEN.allTopics = () => FR.topicOrder.slice();
 
@@ -41,7 +51,7 @@
   GEN.clean = function (spec) {
     const topics = GEN.allTopics().filter(id => spec.topics.includes(id));
     const int = (v, max) => Math.max(0, Math.min(max, Math.floor(+v || 0)));
-    return { topics, a: topics.length ? int(spec.a, 60) : 0, b: int(spec.b, GEN.casesFor(topics).length), c: int(spec.c, Math.min(4, GEN.longFor(topics).length)), timed: !!spec.timed };
+    return { topics, a: topics.length ? int(spec.a, 60) : 0, b: int(spec.b, Math.min(GEN.maxCases, GEN.casesFor(topics).length)), c: int(spec.c, Math.min(4, GEN.longFor(topics).length)), timed: !!spec.timed };
   };
   GEN.marks = s => s.a * 2 + s.b * 10 + s.c * 20;
   GEN.minutes = s => Math.round(GEN.marks(s) * 1.8);
@@ -68,7 +78,7 @@
     if (!GEN.marks(spec)) return null;
     return GEN.seeded(seed, () => {
       const items = FR.pool(spec.topics, spec.a, { genShare: 0.4 }).map(raw => ({ sec: 'A', raw, inst: FR.instantiate(raw, {}) }));
-      U.shuffle(GEN.casesFor(spec.topics)).slice(0, spec.b).forEach((id, n) => {
+      pickCases(spec.topics, spec.b).forEach((id, n) => {
         const kase = FR.makeCase(id);
         kase.qs.forEach(raw => items.push({ sec: 'B', raw, kase: { title: kase.title, scenario: kase.scenario }, n: n + 1, inst: FR.instantiate(raw, {}) }));
       });

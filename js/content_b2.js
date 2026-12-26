@@ -76,9 +76,9 @@
         const rev = U.round(X * d2), int1 = U.round(rev * r);
         const askInt = Math.random() < 0.5;
         return N({
-          q: [`On 1 January 20X5 an entity delivers goods; the customer will pay ${$(X)} on 31 December 20X6. An appropriate interest rate is ${r * 100}% and the 2-year discount factor is ${d2.toFixed(3)}. What ${askInt ? '<b>finance income</b>' : '<b>sales revenue</b>'} is recognised in 20X5?`, `Ngày 1/1/20X5 doanh nghiệp giao hàng; khách hàng sẽ thanh toán ${$(X)} vào ngày 31/12/20X6. Lãi suất phù hợp ${r * 100}%; hệ số chiết khấu 2 năm là ${d2.toFixed(3)}. ${askInt ? '<b>Thu nhập tài chính</b>' : '<b>Doanh thu bán hàng</b>'} ghi nhận năm 20X5 là bao nhiêu?`],
+          q: [`On 1 January 20X5 an entity delivers goods; the customer will pay ${$(X)} on 31 December 20X6. An appropriate interest rate is ${r * 100}% and the 2-year discount factor is ${d2.toFixed(3)}. What ${askInt ? '<b>interest income</b>' : '<b>sales revenue</b>'} is recognised in 20X5?`, `Ngày 1/1/20X5 doanh nghiệp giao hàng; khách hàng sẽ thanh toán ${$(X)} vào ngày 31/12/20X6. Lãi suất phù hợp ${r * 100}%; hệ số chiết khấu 2 năm là ${d2.toFixed(3)}. ${askInt ? '<b>Thu nhập tài chính</b>' : '<b>Doanh thu bán hàng</b>'} ghi nhận năm 20X5 là bao nhiêu?`],
           answer: askInt ? int1 : rev, distract: askInt ? [U.round(X * r), U.round((X - rev) / 2), X - rev] : [X, U.round(X * U.df(r, 1)), U.round(X / 2)],
-          explain: [`Revenue = ${$(X)} × ${d2.toFixed(3)} = ${$(rev)} (there is a significant financing component). Finance income for 20X5 = ${$(rev)} × ${r * 100}% = ${$(int1)}.`, `Doanh thu = ${$(X)} × ${d2.toFixed(3)} = ${$(rev)} (có thành phần tài chính đáng kể). Thu nhập lãi năm 20X5 = ${$(rev)} × ${r * 100}% = ${$(int1)}.`],
+          explain: [`Revenue = ${$(X)} × ${d2.toFixed(3)} = ${$(rev)} (there is a significant financing component). Interest income for 20X5 = ${$(rev)} × ${r * 100}% = ${$(int1)}.`, `Doanh thu = ${$(X)} × ${d2.toFixed(3)} = ${$(rev)} (có thành phần tài chính đáng kể). Thu nhập lãi năm 20X5 = ${$(rev)} × ${r * 100}% = ${$(int1)}.`],
           hint: ["Discount the receipt to its present value.", 'Chiết khấu khoản thu về giá trị hiện tại.']
         });
       },
@@ -444,7 +444,7 @@
         });
       },
       function dtl() {
-        const C = U.ri(20, 100) * 10000, n = U.pick([5, 8, 10]), k = U.ri(1, 3), rate = U.pick([20, 25, 30]);
+        const C = U.ri(20, 100) * 10000, n = U.pick([8, 10]), k = U.ri(1, 3), rate = U.pick([20, 25, 30]);
         const CA = C - C / n * k, TB = U.round(C * Math.pow(0.75, k));
         const ans = U.round((CA - TB) * rate / 100);
         return N({
