@@ -32,7 +32,7 @@
     const nc = ri(20, 30, 2) * 1000, nrv = nc - ri(5, 9) * 1000, inv = ci - (nc - nrv);
     const dist = ri(140, 200, 5) * 1000, admin = ri(180, 260, 5) * 1000, div = ri(40, 80, 10) * 1000;
     const land = ri(300, 400, 50) * 1000, landFV = land + ri(50, 100, 10) * 1000;
-    const bc = ri(800, 1000, 50) * 1000, bad = bc * 0.2, bfv = ri(36, 44) * n * 1000, bdep = bfv / n;
+    const bc = ri(800, 1000, 50) * 1000, bad = bc * 0.2, bfv = (Math.ceil(bc * 0.8 / 1000 / n) + ri(1, 6)) * n * 1000, bdep = bfv / n;
     const pc = ri(500, 700, 20) * 1000, pad = pc * 0.3, pdep = R((pc - pad) * 0.2);
     const nom = ri(400, 800, 100) * 1000, net = nom * 0.95, coupon = nom * 0.08, fc = R(net * 0.095);
     const est = ri(120, 180, 5) * 1000, under = ri(4, 12) * 1000;
@@ -493,7 +493,17 @@
     { id: 'L6', kind: 'interp', name: T('Interpretation: one company, two years', 'Phân tích: một công ty, hai năm'), gen: twoYears },
     { id: 'L7', kind: 'interp', name: T('Interpretation: two acquisition targets', 'Phân tích: hai công ty mục tiêu'), gen: twoTargets }
   ];
-  FR.makeLong = id => { const d = FR.long.find(x => x.id === id), q = d.gen(); q.id = id; return q; };
+  ['single', 'single', 'group', 'group', 'cash', 'interp', 'interp'].forEach((g, i) => { FR.long[i].group = g; });
+  /* Every long question comes in numbered sets with fixed figures; without a set the figures are new */
+  FR.LONG_SETS = 5;
+  FR.LONG_GROUPS = [['single', T('One company', 'Một công ty')], ['group', T('Group accounts', 'BCTC hợp nhất')], ['cash', T('Cash flows', 'Lưu chuyển tiền tệ')], ['interp', T('Interpretation', 'Phân tích')]];
+  const seedOf = x => { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); return h >>> 0; };
+  FR.makeLong = (id, set) => {
+    const d = FR.long.find(x => x.id === id), q = set ? FR.seeded(seedOf(`long-${id}.${set}`), d.gen) : d.gen();
+    q.id = id; if (set) q.set = set; return q;
+  };
+  /* builders for the second file of long questions */
+  FR.LB = { T, text, list, table, H, I, G, S, sheet, C, ratios, ratioSheet, statements, company };
 
   /* ---------- Marking ---------- */
   const cellsOf = q => q.parts.filter(p => p.k === 'sheet').flatMap(p => p.rows.filter(r => r.c).flatMap(r => r.c.map(c => ({ c, r }))));

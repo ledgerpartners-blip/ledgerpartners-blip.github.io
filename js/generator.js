@@ -34,7 +34,7 @@
     }
     return out;
   };
-  GEN.longFor = topics => FR.long.filter(d => overlap(GEN.longTopics[d.id], topics)).map(d => d.id);
+  GEN.longFor = topics => FR.long.filter(d => overlap(d.topics || GEN.longTopics[d.id], topics)).map(d => d.id);
   GEN.allTopics = () => FR.topicOrder.slice();
 
   /* Cut a request down to what the chosen topics can actually supply */

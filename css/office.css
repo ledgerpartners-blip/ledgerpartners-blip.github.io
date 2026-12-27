@@ -557,3 +557,14 @@ body:has(#keytip) .toast{bottom:104px}@media (max-width:640px){body:has(#keytip)
 .qgroup{border:1px solid var(--line);margin-top:8px;background:var(--panel)}
 .qghead{display:flex;gap:10px;align-items:center;width:100%;min-height:46px;padding:8px 12px;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .qghead:hover{background:var(--accent2)}.qgroup .qnums{padding:4px 12px 12px}.qgar{width:14px;text-align:center}
+
+/* Long questions: numbered sets */
+.lbody{padding:0 12px 10px}
+.longrow{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.lsets{display:flex;flex-wrap:wrap;gap:5px}
+.lsets button{min-width:46px;min-height:46px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px "Geist Mono",monospace;padding:4px 6px;line-height:1.1;cursor:pointer}
+.lsets button i{display:block;font-style:normal;font-size:11px;min-height:12px}
+.lsets button.fresh{font:600 13px inherit;font-family:inherit;padding:4px 12px}
+.lsets button.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}.lsets button.bad{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.lsets button:hover{border-color:var(--accent)}
+@media(min-width:760px){.longrow{grid-template-columns:1fr auto;align-items:center}}

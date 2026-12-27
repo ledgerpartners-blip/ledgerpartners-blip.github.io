@@ -332,7 +332,7 @@
     if (s) {
       const q = it.q;
       if (spec.work) s.innerHTML = spec.work.status(it.cells);
-      else if (spec.practice && (q.balance || q.check)) {
+      else if (spec.practice && (q.balance || (q.check && q.check.label))) {
         const v = FR.longValues(q, it.typed).v;
         s.innerHTML = q.balance ? tt(`Balance check (assets − equity and liabilities): <b>${U.fmt(Math.round((v[q.balance[0]] || 0) - (v[q.balance[1]] || 0)))}</b>`, `Kiểm tra cân đối: ${U.fmt(Math.round((v[q.balance[0]] || 0) - (v[q.balance[1]] || 0)))}`) : tt(`${q.check.label.en}: <b>${U.fmt(q.check.val)}</b>`, `${q.check.label.vi}: ${U.fmt(q.check.val)}`);
       } else s.textContent = '';

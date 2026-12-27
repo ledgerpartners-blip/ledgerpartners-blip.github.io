@@ -51,7 +51,7 @@
   const DEF = () => ({
     v: 1, name: '', av: { skin: '#f3cdb0', hair: '#1f1713', style: 'messy', shirt: '#1c1c22', outfit: 'hoodie', earring: true }, lang: 'tap', langv: 2, sound: true, onboarded: false, seen: {},
     xp: 0, cash: 150, day: 1, clock: 0, active: null, eng: {}, inbox: [], chat: [], seq: 1,
-    items: { hint: 2, senior: 2 }, review: {}, ts: {}, ach: {}, cardsSeen: {}, endings: {}, lq: null, exam: null, longBest: {}, extra: [], papers: [], chap: {}, chapB: {},
+    items: { hint: 2, senior: 2 }, review: {}, ts: {}, ach: {}, cardsSeen: {}, endings: {}, lq: null, exam: null, longBest: {}, longSet: {}, extra: [], papers: [], chap: {}, chapB: {},
     office: { own: [], place: {}, theme: {}, st: {} },
     story: { rep: G.STORY_START.rep, rel: G.STORY_START.rel, choices: {}, flags: {} },
     cnt: { tasks: 0, right: 0, streak: 0, maxStreak: 0, je: 0, reviewed: 0, meetings: 0 }, best: { blitz: 0 },
@@ -1167,7 +1167,7 @@
       <section class="card chapsec"><h3>${tt('Section B · Cases', 'Section B · Tình huống')}</h3>
         ${cases.map(c => `<div class="row lrow"><div class="grow">${t(FR.makeCase(c).title)}<div class="tiny muted">${tt('5 questions', '5 câu hỏi')}${S.chapB[c] != null ? ` · ${tt(`best ${S.chapB[c]}/5`, `cao nhất ${S.chapB[c]}/5`)}` : ''}</div></div><button class="btn sm" data-a="chapCase" data-c="${c}">${tt('Start', 'Làm')}</button></div>`).join('')}</section>
       <section class="card chapsec"><h3>${tt('Section C · Long questions', 'Section C · Câu dài')}</h3>
-        ${longs.length ? longs.map(l => `<div class="row lrow"><div class="grow">${t(longDef(l).name)}<div class="tiny muted">${tt('20 marks', '20 điểm')}${S.longBest[l] != null ? ` · ${tt(`best ${S.longBest[l]}/20`, `cao nhất ${S.longBest[l]}/20`)}` : ''}</div></div><button class="btn sm" data-a="longStart" data-id="${l}">${tt('Start', 'Làm')}</button></div>`).join('') : `<p class="small">${tt('No long question covers this chapter yet. Sections A and B do.', 'Chưa có câu dài cho chương này. Hãy luyện Section A và B.')}</p>`}</section>
+        ${longs.length ? longs.map(l => longRow(longDef(l))).join('') : `<p class="small">${tt('No long question covers this chapter yet. Sections A and B do.', 'Chưa có câu dài cho chương này. Hãy luyện Section A và B.')}</p>`}</section>
       <div class="row chapnear">${near.map((x, i) => (x ? `<button class="btn ghost" data-a="chapOpen" data-t="${x}">${i ? `${x} →` : `← ${x}`}</button>` : '')).join('')}</div>`, `<button class="btn ghost sm" data-a="chapPart" data-p="${id[0]}">${tt(`Part ${id[0]}`, `Phần ${id[0]}`)}</button>`);
   }
   function chapRun(id, ids) { PR = { qs: ids.map(FR.itemById), i: 0, c: 0, ch: id }; render(); topOf(); }
@@ -1183,15 +1183,23 @@
   /* ----- Section C: long questions on a working sheet ----- */
   let LQ = null;
   const longDef = id => FR.long.find(x => x.id === id);
-  function longCard() {
-    const saved = S.lq && !S.lq.done;
-    return `<div class="card wide"><h3>${tt('Section C · Long questions', 'Section C · Câu dài')}</h3>
-      <p class="small">${tt('20 marks each, marked line by line with workings. Figures change every time.', 'Mỗi câu 20 điểm, chấm từng dòng và giải thích cách tính. Số liệu đổi mỗi lần làm.')}</p>
-      ${saved ? `<p><button class="btn acc" id="longResume" data-a="longResume">${tt('Continue your unfinished answer', 'Làm tiếp bài đang dở')}</button></p>` : ''}
-      ${FR.long.map(d => `<div class="row lrow"><div class="grow">${t(d.name)}<div class="tiny muted">${d.kind === 'prep' ? tt('Preparation', 'Lập báo cáo') : tt('Interpretation', 'Phân tích')}${S.longBest[d.id] != null ? ` · ${tt(`best ${S.longBest[d.id]}/20`, `cao nhất ${S.longBest[d.id]}/20`)}` : ''}</div></div><button class="btn sm" data-a="longStart" data-id="${d.id}">${tt('Start', 'Làm')}</button></div>`).join('')}</div>`;
+  const LSETS = Array.from({ length: FR.LONG_SETS }, (_, i) => i + 1), longDone = d => LSETS.filter(n => S.longSet[d.id + '-' + n] != null).length;
+  let longOpen = 'single';
+  /* one long question: five numbered sets of figures, or fresh figures */
+  function longRow(d) {
+    const best = S.longBest[d.id];
+    return `<div class="longrow"><div>${t(d.name)}<div class="tiny muted">${tt(`${longDone(d)} of ${LSETS.length} sets done`, `Đã làm ${longDone(d)}/${LSETS.length} bộ số`)}${best != null ? ` · ${tt(`best ${best}/20`, `cao nhất ${best}/20`)}` : ''}</div></div>
+      <div class="lsets">${LSETS.map(n => { const r = S.longSet[d.id + '-' + n]; return `<button class="${r == null ? '' : r >= 10 ? 'ok' : 'bad'}" data-a="longStart" data-id="${d.id}" data-n="${n}" aria-label="Set ${n}, ${r == null ? 'not done' : r + ' out of 20'}">${n}<i>${r == null ? '' : r + '/20'}</i></button>`; }).join('')}<button class="fresh" data-a="longStart" data-id="${d.id}">${tt('New figures', 'Số mới')}</button></div></div>`;
   }
-  function longStart(id) {
-    const go_ = () => { closeModal(); LQ = S.lq = { q: FR.makeLong(id), typed: {}, cells: null, done: false }; save(); render(); };
+  function longCard() {
+    const saved = S.lq && !S.lq.done, total = FR.long.length * LSETS.length, done = FR.long.reduce((a, d) => a + longDone(d), 0);
+    return `<div class="card wide"><h3>${tt('Section C · Long questions', 'Section C · Câu dài')}</h3>
+      <p class="small">${tt(`${FR.long.length} questions of 20 marks, each with ${LSETS.length} numbered sets of figures. Marked line by line with workings. You have done ${done} of ${total}.`, `${FR.long.length} đề 20 điểm, mỗi đề có ${LSETS.length} bộ số đánh số sẵn. Chấm từng dòng và giải thích cách tính. Bạn đã làm ${done}/${total}.`)}</p>
+      ${saved ? `<p><button class="btn acc" id="longResume" data-a="longResume">${tt('Continue your unfinished answer', 'Làm tiếp bài đang dở')}</button></p>` : ''}
+      ${FR.LONG_GROUPS.map(([k, name]) => { const ds = FR.long.filter(d => d.group === k), open = longOpen === k; return `<div class="qgroup"><button class="qghead" data-a="longGroup" data-k="${k}" aria-expanded="${open}"><span class="grow">${t(name)}</span><span class="tiny muted num">${ds.reduce((a, d) => a + longDone(d), 0)}/${ds.length * LSETS.length}</span><span class="qgar" aria-hidden="true">${open ? '▾' : '▸'}</span></button>${open ? `<div class="lbody">${ds.map(longRow).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+  }
+  function longStart(id, set) {
+    const go_ = () => { closeModal(); LQ = S.lq = { q: FR.makeLong(id, set), typed: {}, cells: null, done: false }; save(); render(); };
     if (S.lq && !S.lq.done && (Object.keys(S.lq.typed).length || Object.keys(S.lq.cells || {}).length)) {
       modalCb.longStart = go_;
       modal(`<p>${tt('Start a new question? Your unfinished answer will be discarded.', 'Bắt đầu câu mới? Bài đang làm dở sẽ bị xóa.')}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-a="close">${tt('Keep it', 'Giữ lại')}</button><button class="btn acc" data-a="longDiscard">${tt('Start new', 'Làm câu mới')}</button></div>`);
@@ -1245,22 +1253,25 @@
       delete LQ.item;
       if (!lqItem || lqItem.typed !== LQ.typed) lqItem = { long: true, sec: 'C', q: LQ.q, typed: LQ.typed, cells: LQ.cells, fmt: LQ.fmt || {}, book: LQ.book || {} };
       const it = lqItem;
-      return CBE.open({ practice: true, title: tt('Section C practice', 'Luyện Section C'), code: '', items: [it], i: 0, end: 0, scratch: LQ.scratch,
+      return CBE.open({ practice: true, title: LQ.q.set ? tt(`Section C practice · set ${LQ.q.set}`, `Luyện Section C · bộ số ${LQ.q.set}`) : tt('Section C practice', 'Luyện Section C'), code: '', items: [it], i: 0, end: 0, scratch: LQ.scratch,
         onChange: () => { LQ.cells = it.cells; LQ.fmt = it.fmt; LQ.book = it.book; save(); }, onScratch: v => { LQ.scratch = v; save(); }, onMove: () => {},
         onExit: () => { LQ = null; CBE.close(); render(); }, onDiscard: () => {}, onFinish: longSubmit });
     }
     CBE.close();
-    const q = LQ.q, mark = FR.markLong(q, LQ.typed);
+    const q = LQ.q, mark = FR.markLong(q, LQ.typed), next = LSETS.find(n => S.longSet[q.id + '-' + n] == null);
     $('#view').innerHTML = winHTML(tt('Section C · marked', 'Section C · đã chấm'), `
       <div class="score"><div class="bigstamp" ${mark.score >= 10 ? '' : 'style="border-color:var(--bad);color:var(--bad)"'}>${mark.score}/20</div></div>
       ${longHTML(q, LQ.typed, mark)}
-      <div class="tools"><button class="btn acc" data-a="longStart" data-id="${q.id}">${tt('New figures, try again', 'Số mới, làm lại')}</button><button class="btn ghost" data-a="longClose">${tt('Back to training', 'Quay lại đào tạo')}</button></div>`);
+      <div class="tools">${next ? `<button class="btn acc" data-a="longStart" data-id="${q.id}" data-n="${next}">${tt(`Do set ${next}`, `Làm bộ số ${next}`)}</button>` : ''}${q.set ? `<button class="btn" data-a="longStart" data-id="${q.id}" data-n="${q.set}">${tt(`Redo set ${q.set}`, `Làm lại bộ số ${q.set}`)}</button>` : ''}<button class="btn ${next ? '' : 'acc'}" data-a="longStart" data-id="${q.id}">${tt('New figures', 'Số mới')}</button><button class="btn ghost" data-a="longClose">${tt('Back to training', 'Quay lại đào tạo')}</button></div>`);
   }
   function longSubmit() {
     if (!LQ || LQ.done) return;
     LQ.done = true; lqItem = null; CBE.close();
     const { score } = FR.markLong(LQ.q, LQ.typed);
-    S.longBest[LQ.q.id] = Math.max(S.longBest[LQ.q.id] || 0, score); S.cash += pay(score * 5); addXP(score * 5); save(); refreshBar();
+    /* a numbered set has fixed figures, so a repeat only pays for the marks gained */
+    const q = LQ.q, key = q.set && q.id + '-' + q.set, gained = Math.max(0, score - ((key && S.longSet[key]) || 0));
+    if (key) S.longSet[key] = Math.max(S.longSet[key] || 0, score);
+    S.longBest[q.id] = Math.max(S.longBest[q.id] || 0, score); if (gained) { S.cash += pay(gained * 5); addXP(gained * 5); } save(); refreshBar();
     if (score >= 10) { SFX.win(); if (score >= 16) domConfetti(); } else SFX.bad();
     render(); const v = $('#view'); if (v) v.scrollTop = 0;
   }
@@ -1806,7 +1817,8 @@
     retake: d => openCode(d.code),
     weakPaper: d => genPaper({ topics: d.topics.split(','), a: 10, b: 0, c: 0, timed: false }),
     toggleCustom: (d, el) => { const box = el.closest('details'); box.open = !box.open; custom = box.open; },
-    longStart: d => longStart(d.id),
+    longStart: d => longStart(d.id, +d.n || 0),
+    longGroup: d => { longOpen = longOpen === d.k ? '' : d.k; const v = $('#view'), y = v ? v.scrollTop : 0; render(); if ($('#view')) $('#view').scrollTop = y; },
     longDiscard: () => { const f = modalCb.longStart; modalCb.longStart = null; closeModal(); if (f) f(); },
     longResume: () => { LQ = S.lq; render(); },
     longClose: () => { LQ = null; render(); },
